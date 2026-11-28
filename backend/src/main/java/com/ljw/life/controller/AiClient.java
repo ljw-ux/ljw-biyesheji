@@ -2,14 +2,19 @@ package com.ljw.life.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ljw.life.common.BizException;
-import com.ljw.life.common.Result;
 import com.ljw.life.dto.ChatResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * AI 服务调用客户端
@@ -22,8 +27,11 @@ public class AiClient {
     private final String serviceToken;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /** 发往 AI 服务的请求体 */
-    public record RagChatPayload(long user_id, String question) {
+    /** 发往 AI 服务的 RAG 问答请求体（history 为最近若干轮 [{role, content}]） */
+    public record RagChatPayload(long user_id, String question, List<Map<String, String>> history) {
+    }
+
+    public record RagDeletePayload(long user_id, long doc_id) {
     }
 
     public AiClient(@Value("${life.ai.base-url}") String baseUrl,
@@ -38,9 +46,9 @@ public class AiClient {
         this.serviceToken = serviceToken;
     }
 
-    public ChatResponse ragChat(Long userId, String question) {
+    public ChatResponse ragChat(Long userId, String question, List<Map<String, String>> history) {
         try {
-            String json = objectMapper.writeValueAsString(new RagChatPayload(userId, question));
+            String json = objectMapper.writeValueAsString(new RagChatPayload(userId, question, history));
             log.debug("AI request payload: {}", json);
             ChatResponse resp = restClient.post()
                     .uri("/api/rag/chat")
@@ -57,6 +65,54 @@ public class AiClient {
             throw e;
         } catch (Exception e) {
             throw new BizException(500, "AI 服务调用失败：" + e.getMessage());
+        }
+    }
+
+    /** 知识库文档上传：转发给 ai-service 解析 → 切分 → 向量化 → 入 Chroma，返回 chunks 数 */
+    @SuppressWarnings("unchecked")
+    public int uploadDoc(Long userId, Long docId, String filename, byte[] bytes) {
+        try {
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("file", new ByteArrayResource(bytes) {
+                @Override
+                public String getFilename() {
+                    return filename;
+                }
+            });
+            body.add("user_id", userId);
+            body.add("doc_id", docId);
+            Map<String, Object> resp = restClient.post()
+                    .uri("/api/rag/upload")
+                    .header("X-Service-Token", serviceToken)
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new BizException("AI 服务无响应");
+            }
+            Object chunks = resp.get("chunks");
+            return chunks == null ? 0 : ((Number) chunks).intValue();
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(500, "AI 服务调用失败：" + e.getMessage());
+        }
+    }
+
+    /** 删除知识库文档向量（Chroma 同步清理） */
+    public void deleteDoc(Long userId, Long docId) {
+        try {
+            String json = objectMapper.writeValueAsString(new RagDeletePayload(userId, docId));
+            restClient.post()
+                    .uri("/api/rag/delete")
+                    .header("X-Service-Token", serviceToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(json)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception e) {
+            throw new BizException(500, "向量清理失败：" + e.getMessage());
         }
     }
 }

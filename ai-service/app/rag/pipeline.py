@@ -30,13 +30,17 @@ def build_context(user_id: int, question: str, top_k: int = 5):
     return "\n\n".join(parts), sources
 
 
-def rag_chat(user_id: int, question: str, top_k: int = 5) -> dict:
+def rag_chat(user_id: int, question: str, history: list[dict] | None = None, top_k: int = 5) -> dict:
+    """带上下文记忆的 RAG 问答：system + 最近历史轮次 + 当前问题（附检索资料）"""
     context, sources = build_context(user_id, question, top_k)
     user_content = question if not context else f"参考资料：\n{context}\n\n用户问题：{question}"
-    answer = llm.chat(
-        [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_content},
-        ]
-    )
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    # 上下文记忆：只携带最近 6 条（约 3 轮）历史，防止 prompt 过长
+    for h in (history or [])[-6:]:
+        role = h.get("role")
+        content = (h.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content[:2000]})
+    messages.append({"role": "user", "content": user_content})
+    answer = llm.chat(messages)
     return {"answer": answer, "sources": sources}

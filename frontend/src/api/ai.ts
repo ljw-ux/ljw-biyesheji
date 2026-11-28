@@ -7,11 +7,66 @@ export interface ChatSource {
   score?: number
 }
 
+export interface ChatSession {
+  id: number
+  title: string
+  createdAt?: string
+}
+
+export interface ChatMessage {
+  id?: number
+  role: 'user' | 'assistant'
+  content: string
+  citations?: ChatSource[]
+  createdAt?: string
+}
+
+export interface KnowledgeDoc {
+  id: number
+  filename: string
+  chunkCount: number
+  status: 'processing' | 'ready' | 'failed'
+  createdAt?: string
+}
+
 export interface ChatResult {
+  sessionId: number
   answer: string
   sources: ChatSource[]
 }
 
-export function aiChat(question: string) {
-  return request.post<never, ChatResult>('/ai/chat', { question })
+export function createSession() {
+  return request.post<never, ChatSession>('/ai/sessions')
+}
+
+export function listSessions() {
+  return request.get<never, ChatSession[]>('/ai/sessions')
+}
+
+export function deleteSession(id: number) {
+  return request.delete<never, void>(`/ai/sessions/${id}`)
+}
+
+export function listMessages(id: number) {
+  return request.get<never, ChatMessage[]>(`/ai/sessions/${id}/messages`)
+}
+
+export function chat(sessionId: number, question: string) {
+  return request.post<never, ChatResult>('/ai/chat', { sessionId, question })
+}
+
+export function listDocuments() {
+  return request.get<never, KnowledgeDoc[]>('/ai/knowledge')
+}
+
+export function uploadDocument(file: File) {
+  const fd = new FormData()
+  fd.append('file', file)
+  return request.post<never, KnowledgeDoc>('/ai/knowledge/upload', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+export function deleteDocument(id: number) {
+  return request.delete<never, void>(`/ai/knowledge/${id}`)
 }

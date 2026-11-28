@@ -1,5 +1,5 @@
 """API 路由"""
-from fastapi import APIRouter, Header, HTTPException, UploadFile, File
+from fastapi import APIRouter, Form, Header, HTTPException, UploadFile, File
 from pydantic import BaseModel
 
 from app.core.config import SERVICE_TOKEN
@@ -17,6 +17,7 @@ def check_service_token(token: str | None):
 class RagChatRequest(BaseModel):
     user_id: int
     question: str
+    history: list[dict] = []
     top_k: int = 5
 
 
@@ -43,9 +44,9 @@ def health():
 
 @router.post("/rag/chat", response_model=RagChatResponse)
 def rag_chat(req: RagChatRequest, x_service_token: str | None = Header(default=None)):
-    """学习助手问答（由主后端转发调用）"""
+    """学习助手问答（由主后端转发调用，携带会话历史上下文）"""
     check_service_token(x_service_token)
-    return pipeline.rag_chat(req.user_id, req.question, req.top_k)
+    return pipeline.rag_chat(req.user_id, req.question, req.history, req.top_k)
 
 
 class PolishRequest(BaseModel):
@@ -77,14 +78,16 @@ def polish(req: PolishRequest, x_service_token: str | None = Header(default=None
 @router.post("/rag/upload")
 async def rag_upload(
     file: UploadFile = File(...),
+    user_id: int = Form(1),
+    doc_id: int | None = Form(None),
     x_service_token: str | None = Header(default=None),
 ):
-    """上传学习资料：解析 → 切分 → 向量化 → 入库（骨架版，doc_id 用文件名时间戳代替）"""
+    """上传学习资料：解析 → 切分 → 向量化 → 入库（doc_id 由主后端 knowledge_document 主键指定）"""
     check_service_token(x_service_token)
-    import time
+    if doc_id is None:
+        import time
 
-    user_id = 1  # 骨架版固定，完整版由主后端透传真实 user_id
-    doc_id = int(time.time())
+        doc_id = int(time.time())
     data = await file.read()
     text = splitter.parse_file(file.filename, data)
     if not text.strip():
@@ -93,3 +96,16 @@ async def rag_upload(
     vectors = embedding.embed_texts(chunks)
     count = vector_store.add_chunks(user_id, doc_id, file.filename, chunks, vectors)
     return {"doc_id": doc_id, "chunks": count, "message": "ok"}
+
+
+class RagDeleteRequest(BaseModel):
+    user_id: int
+    doc_id: int
+
+
+@router.post("/rag/delete")
+def rag_delete(req: RagDeleteRequest, x_service_token: str | None = Header(default=None)):
+    """删除知识库文档：同步清理 Chroma 向量"""
+    check_service_token(x_service_token)
+    vector_store.delete_doc(req.user_id, req.doc_id)
+    return {"ok": True}
