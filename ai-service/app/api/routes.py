@@ -63,6 +63,7 @@ def polish(req: PolishRequest, x_service_token: str | None = Header(default=None
     messages = [
         {"role": "system", "content": "你是一个贴心的生活管家。请根据给出的事实数据，"
          "用不超过60字的中文生成一句提醒文案：先温和指出问题，再给一条具体可执行的建议。"
+         "严格要求：文案中的所有数字（天数、小时数、金额等）必须与事实数据完全一致，禁止修改或四舍五入。"
          "不要使用Markdown格式，直接输出文案。"},
         {"role": "user", "content": req.fact},
     ]
