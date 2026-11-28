@@ -8,6 +8,8 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.util.List;
+
 @Mapper
 public interface UserMapper {
 
@@ -16,6 +18,9 @@ public interface UserMapper {
 
     @Select("SELECT * FROM `user` WHERE id = #{id}")
     User findById(Long id);
+
+    @Select("SELECT * FROM `user` ORDER BY id")
+    List<User> listAll();
 
     @Insert("INSERT INTO `user`(username, password_hash, nickname) VALUES(#{username}, #{passwordHash}, #{nickname})")
     @Options(useGeneratedKeys = true, keyProperty = "id")

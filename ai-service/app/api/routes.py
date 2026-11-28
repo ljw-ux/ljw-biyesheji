@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Form, Header, HTTPException, UploadFile, File
 from pydantic import BaseModel
 
+from app.agent import butler
 from app.core.config import SERVICE_TOKEN
 from app.core import embedding, llm
 from app.rag import pipeline, splitter, vector_store
@@ -109,3 +110,41 @@ def rag_delete(req: RagDeleteRequest, x_service_token: str | None = Header(defau
     check_service_token(x_service_token)
     vector_store.delete_doc(req.user_id, req.doc_id)
     return {"ok": True}
+
+
+class ButlerChatRequest(BaseModel):
+    user_id: int
+    question: str
+    history: list[dict] = []
+
+
+class ButlerPatrolRequest(BaseModel):
+    user_id: int
+
+
+class ButlerWeeklyRequest(BaseModel):
+    user_id: int
+    facts: str
+
+
+@router.post("/butler/chat")
+def butler_chat(req: ButlerChatRequest, x_service_token: str | None = Header(default=None)):
+    """生活管家对话：LangChain Agent + Function Calling 查询真实数据回答"""
+    check_service_token(x_service_token)
+    answer, trace = butler.run_agent(req.user_id, butler.BUTLER_SYSTEM, req.question, req.history)
+    return {"answer": answer, "tool_trace": trace}
+
+
+@router.post("/butler/patrol")
+def butler_patrol(req: ButlerPatrolRequest, x_service_token: str | None = Header(default=None)):
+    """每日主动巡检：Agent 自主读取数据生成『今日生活提示』"""
+    check_service_token(x_service_token)
+    answer, trace = butler.run_agent(req.user_id, butler.PATROL_SYSTEM, butler.PATROL_INSTRUCTION, max_turns=8)
+    return {"answer": answer, "tool_trace": trace}
+
+
+@router.post("/butler/weekly")
+def butler_weekly(req: ButlerWeeklyRequest, x_service_token: str | None = Header(default=None)):
+    """健康周报：主后端汇总事实 → DeepSeek 生成周报文本"""
+    check_service_token(x_service_token)
+    return {"report": butler.weekly_report(req.facts)}

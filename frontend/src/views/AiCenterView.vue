@@ -1,5 +1,10 @@
 <template>
-  <div class="ai-center">
+  <div class="ai-wrap">
+    <div class="ai-tabs">
+      <div class="ai-tab" :class="{ active: tab === 'study' }" @click="tab = 'study'">学习助手</div>
+      <div class="ai-tab" :class="{ active: tab === 'butler' }" @click="tab = 'butler'">生活管家</div>
+    </div>
+    <div v-if="tab === 'study'" class="ai-center">
     <!-- 左栏：会话 + 知识库 -->
     <div class="side-col">
       <el-card shadow="never" class="side-card">
@@ -78,6 +83,8 @@
         <el-button type="primary" size="large" :loading="loading" :disabled="!currentId" @click="send">发送</el-button>
       </div>
     </el-card>
+    </div>
+    <ButlerPanel v-else />
   </div>
 </template>
 
@@ -85,12 +92,14 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete } from '@element-plus/icons-vue'
+import ButlerPanel from './ButlerPanel.vue'
 import {
   chat, createSession, deleteDocument, deleteSession, listDocuments, listMessages,
   listSessions, uploadDocument,
   type ChatMessage, type ChatSession, type KnowledgeDoc,
 } from '../api/ai'
 
+const tab = ref<'study' | 'butler'>('study')
 const sessions = ref<ChatSession[]>([])
 const currentId = ref<number | null>(null)
 const messages = ref<ChatMessage[]>([])
@@ -199,9 +208,38 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.ai-center {
+.ai-wrap {
   height: 100%;
   display: flex;
+  flex-direction: column;
+}
+
+.ai-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e4e7ed;
+}
+
+.ai-tab {
+  padding: 8px 18px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #606266;
+  border-bottom: 2px solid transparent;
+}
+
+.ai-tab.active {
+  color: #409eff;
+  border-bottom-color: #409eff;
+  font-weight: 600;
+}
+
+.ai-center {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  min-height: 0;
   gap: 16px;
 }
 

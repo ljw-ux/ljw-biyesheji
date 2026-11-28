@@ -34,6 +34,15 @@ public class AiClient {
     public record RagDeletePayload(long user_id, long doc_id) {
     }
 
+    public record ButlerChatPayload(long user_id, String question, List<Map<String, String>> history) {
+    }
+
+    public record ButlerPatrolPayload(long user_id) {
+    }
+
+    public record ButlerWeeklyPayload(long user_id, String facts) {
+    }
+
     public AiClient(@Value("${life.ai.base-url}") String baseUrl,
                     @Value("${life.service-token}") String serviceToken) {
         // 本地服务间通信强制 HTTP/1.1：JDK HttpClient 默认尝试 h2c 升级，
@@ -113,6 +122,75 @@ public class AiClient {
                     .toBodilessEntity();
         } catch (Exception e) {
             throw new BizException(500, "向量清理失败：" + e.getMessage());
+        }
+    }
+
+    /** 生活管家对话（Agent 工具调用），返回 {answer, tool_trace} */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> butlerChat(Long userId, String question, List<Map<String, String>> history) {
+        try {
+            String json = objectMapper.writeValueAsString(new ButlerChatPayload(userId, question, history));
+            Map<String, Object> resp = restClient.post()
+                    .uri("/api/butler/chat")
+                    .header("X-Service-Token", serviceToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(json)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new BizException("AI 服务无响应");
+            }
+            return resp;
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(500, "AI 服务调用失败：" + e.getMessage());
+        }
+    }
+
+    /** 每日主动巡检，返回 {answer, tool_trace} */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> butlerPatrol(Long userId) {
+        try {
+            String json = objectMapper.writeValueAsString(new ButlerPatrolPayload(userId));
+            Map<String, Object> resp = restClient.post()
+                    .uri("/api/butler/patrol")
+                    .header("X-Service-Token", serviceToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(json)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new BizException("AI 服务无响应");
+            }
+            return resp;
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(500, "AI 服务调用失败：" + e.getMessage());
+        }
+    }
+
+    /** 健康周报生成，返回周报文本 */
+    @SuppressWarnings("unchecked")
+    public String butlerWeekly(Long userId, String facts) {
+        try {
+            String json = objectMapper.writeValueAsString(new ButlerWeeklyPayload(userId, facts));
+            Map<String, Object> resp = restClient.post()
+                    .uri("/api/butler/weekly")
+                    .header("X-Service-Token", serviceToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(json)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null || resp.get("report") == null) {
+                throw new BizException("AI 服务无响应");
+            }
+            return String.valueOf(resp.get("report"));
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(500, "AI 服务调用失败：" + e.getMessage());
         }
     }
 }

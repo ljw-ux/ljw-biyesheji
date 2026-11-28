@@ -10,6 +10,7 @@ DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
 SERVICE_TOKEN = os.getenv("SERVICE_TOKEN", "life-service-token-2026")
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8080")
 
 MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR", "./models")
 CHROMA_DIR = os.getenv("CHROMA_DIR", "./chroma_data")

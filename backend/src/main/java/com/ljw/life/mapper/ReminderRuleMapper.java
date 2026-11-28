@@ -20,6 +20,9 @@ public interface ReminderRuleMapper {
     @Select("SELECT * FROM reminder_rule WHERE user_id = #{userId} ORDER BY created_at DESC")
     List<ReminderRule> listByUser(Long userId);
 
+    @Select("SELECT * FROM reminder_rule WHERE type = 'custom' AND enabled = 1")
+    List<ReminderRule> listEnabledCustom();
+
     @Select("SELECT * FROM reminder_rule WHERE id = #{id} AND user_id = #{userId}")
     ReminderRule findById(Long id, Long userId);
 
