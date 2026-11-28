@@ -1,0 +1,67 @@
+package com.ljw.life.service;
+
+import com.ljw.life.common.BizException;
+import com.ljw.life.common.JwtUtil;
+import com.ljw.life.dto.LoginRequest;
+import com.ljw.life.dto.RegisterRequest;
+import com.ljw.life.dto.UserVO;
+import com.ljw.life.entity.User;
+import com.ljw.life.mapper.UserMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+
+@Slf4j
+@Service
+public class UserService {
+
+    private final UserMapper userMapper;
+    private final JwtUtil jwtUtil;
+    private final StringRedisTemplate redisTemplate;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    public UserService(UserMapper userMapper, JwtUtil jwtUtil, StringRedisTemplate redisTemplate) {
+        this.userMapper = userMapper;
+        this.jwtUtil = jwtUtil;
+        this.redisTemplate = redisTemplate;
+    }
+
+    public void register(RegisterRequest req) {
+        if (userMapper.findByUsername(req.getUsername()) != null) {
+            throw new BizException("用户名已存在");
+        }
+        User user = new User();
+        user.setUsername(req.getUsername());
+        user.setPasswordHash(encoder.encode(req.getPassword()));
+        user.setNickname(req.getNickname() == null ? req.getUsername() : req.getNickname());
+        userMapper.insert(user);
+    }
+
+    public Map<String, Object> login(LoginRequest req) {
+        User user = userMapper.findByUsername(req.getUsername());
+        if (user == null || !encoder.matches(req.getPassword(), user.getPasswordHash())) {
+            throw new BizException("用户名或密码错误");
+        }
+        String token = jwtUtil.generate(user.getId(), user.getUsername());
+        // 会话缓存：token -> userId，72 小时
+        redisTemplate.opsForValue().set("login:token:" + token,
+                String.valueOf(user.getId()), Duration.ofHours(72));
+        Map<String, Object> data = new HashMap<>();
+        data.put("token", token);
+        data.put("user", UserVO.from(user));
+        return data;
+    }
+
+    public UserVO me(Long userId) {
+        User user = userMapper.findById(userId);
+        if (user == null) {
+            throw new BizException("用户不存在");
+        }
+        return UserVO.from(user);
+    }
+}

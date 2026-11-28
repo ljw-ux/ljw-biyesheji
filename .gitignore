@@ -1,0 +1,23 @@
+# dependencies / build output
+node_modules/
+dist/
+target/
+
+# python
+ai-service/.venv/
+ai-service/models/
+ai-service/chroma_data/
+__pycache__/
+*.pyc
+
+# secrets
+.env
+*.env
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# logs
+*.log
