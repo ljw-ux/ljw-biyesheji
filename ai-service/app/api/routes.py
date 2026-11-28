@@ -3,7 +3,7 @@ from fastapi import APIRouter, Header, HTTPException, UploadFile, File
 from pydantic import BaseModel
 
 from app.core.config import SERVICE_TOKEN
-from app.core import embedding
+from app.core import embedding, llm
 from app.rag import pipeline, splitter, vector_store
 
 router = APIRouter(prefix="/api")
@@ -46,6 +46,31 @@ def rag_chat(req: RagChatRequest, x_service_token: str | None = Header(default=N
     """学习助手问答（由主后端转发调用）"""
     check_service_token(x_service_token)
     return pipeline.rag_chat(req.user_id, req.question, req.top_k)
+
+
+class PolishRequest(BaseModel):
+    fact: str
+
+
+class PolishResponse(BaseModel):
+    text: str
+
+
+@router.post("/polish", response_model=PolishResponse)
+def polish(req: PolishRequest, x_service_token: str | None = Header(default=None)):
+    """提醒文案润色：把结构化事实转为一句个性化的关心+建议（供生活管家/提醒模块调用）"""
+    check_service_token(x_service_token)
+    messages = [
+        {"role": "system", "content": "你是一个贴心的生活管家。请根据给出的事实数据，"
+         "用不超过60字的中文生成一句提醒文案：先温和指出问题，再给一条具体可执行的建议。"
+         "不要使用Markdown格式，直接输出文案。"},
+        {"role": "user", "content": req.fact},
+    ]
+    try:
+        text = llm.chat(messages, temperature=0.5)
+    except Exception:
+        text = ""
+    return PolishResponse(text=text.strip())
 
 
 @router.post("/rag/upload")
