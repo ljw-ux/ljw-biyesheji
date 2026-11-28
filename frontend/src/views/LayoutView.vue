@@ -13,35 +13,65 @@
     <el-container>
       <el-header class="header">
         <span class="page-title">{{ $route.meta.title }}</span>
-        <el-dropdown @command="onCommand">
-          <span class="user-info">
-            <el-icon><User /></el-icon>
-            {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '用户' }}
-            <el-icon><ArrowDown /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="profile">个人设置</el-dropdown-item>
-              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <div class="header-right">
+          <el-badge :value="notifStore.unread" :hidden="notifStore.unread === 0" :max="99">
+            <el-button :icon="Bell" circle text @click="drawerVisible = true" />
+          </el-badge>
+          <el-dropdown @command="onCommand">
+            <span class="user-info">
+              <el-icon><User /></el-icon>
+              {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '用户' }}
+              <el-icon><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="profile">个人设置</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
       </el-header>
       <el-main class="main">
         <router-view />
       </el-main>
     </el-container>
+
+    <!-- 通知中心抽屉 -->
+    <el-drawer v-model="drawerVisible" title="通知中心" size="380px">
+      <div class="notify-toolbar">
+        <el-button size="small" type="primary" link :disabled="notifStore.unread === 0" @click="notifStore.readAll()">
+          全部已读
+        </el-button>
+      </div>
+      <el-empty v-if="notifStore.list.length === 0" description="暂无通知" />
+      <div v-for="n in notifStore.list" :key="n.id" class="notify-item" :class="{ unread: !n.isRead }"
+        @click="!n.isRead && notifStore.read(n.id)">
+        <div class="notify-head">
+          <el-tag size="small" :type="n.source === 'butler' ? 'success' : 'info'">
+            {{ n.source === 'butler' ? '管家' : '系统' }}
+          </el-tag>
+          <span class="notify-title">{{ n.title }}</span>
+        </div>
+        <div class="notify-content">{{ n.content }}</div>
+        <div class="notify-time">{{ n.createdAt?.replace('T', ' ').slice(0, 19) }}</div>
+      </div>
+    </el-drawer>
   </el-container>
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Bell, User, ArrowDown } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
+import { useNotificationStore } from '../stores/notification'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const notifStore = useNotificationStore()
+const drawerVisible = ref(false)
 
 // 从路由表读取菜单（取当前布局下的子路由）
 const menus = computed(() =>
@@ -56,10 +86,14 @@ onMounted(() => {
   if (userStore.token && !userStore.userInfo) {
     userStore.fetchUserInfo().catch(() => {})
   }
+  if (userStore.token) {
+    notifStore.initWs(userStore.token).catch(() => {})
+  }
 })
 
 function onCommand(cmd: string) {
   if (cmd === 'logout') {
+    notifStore.resetWs()
     userStore.logout()
     router.push('/login')
   } else if (cmd === 'profile') {
@@ -90,6 +124,11 @@ function onCommand(cmd: string) {
   justify-content: space-between;
   border-bottom: 1px solid #e6e6e6;
 }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 .page-title {
   font-size: 16px;
   font-weight: 600;
@@ -103,5 +142,41 @@ function onCommand(cmd: string) {
 }
 .main {
   background-color: #f0f2f5;
+}
+.notify-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.notify-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  border: 1px solid #ebeef5;
+}
+.notify-item.unread {
+  background: #ecf5ff;
+  border-color: #d9ecff;
+}
+.notify-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notify-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.notify-content {
+  font-size: 13px;
+  color: #606266;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.notify-time {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
 }
 </style>

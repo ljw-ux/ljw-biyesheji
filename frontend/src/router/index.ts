@@ -18,7 +18,7 @@ const router = createRouter({
         { path: 'health', name: 'health', component: () => import('../views/PlaceholderView.vue'), meta: { title: '健康打卡', icon: 'CircleCheck' } },
         { path: 'stats', name: 'stats', component: () => import('../views/PlaceholderView.vue'), meta: { title: '统计报表', icon: 'TrendCharts' } },
         { path: 'ai', name: 'ai', component: () => import('../views/AiCenterView.vue'), meta: { title: 'AI助手中心', icon: 'ChatDotRound' } },
-        { path: 'profile', name: 'profile', component: () => import('../views/PlaceholderView.vue'), meta: { title: '个人设置', icon: 'User' } },
+        { path: 'profile', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { title: '个人设置', icon: 'User' } },
       ],
     },
   ],
