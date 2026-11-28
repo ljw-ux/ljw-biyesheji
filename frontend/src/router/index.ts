@@ -12,7 +12,7 @@ const router = createRouter({
       redirect: '/dashboard',
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('../views/PlaceholderView.vue'), meta: { title: '首页', icon: 'HomeFilled' } },
-        { path: 'schedule', name: 'schedule', component: () => import('../views/PlaceholderView.vue'), meta: { title: '日程与待办', icon: 'Calendar' } },
+        { path: 'schedule', name: 'schedule', component: () => import('../views/ScheduleView.vue'), meta: { title: '日程与待办', icon: 'Calendar' } },
         { path: 'diary', name: 'diary', component: () => import('../views/PlaceholderView.vue'), meta: { title: '日记随笔', icon: 'Notebook' } },
         { path: 'expense', name: 'expense', component: () => import('../views/PlaceholderView.vue'), meta: { title: '消费记账', icon: 'Wallet' } },
         { path: 'health', name: 'health', component: () => import('../views/PlaceholderView.vue'), meta: { title: '健康打卡', icon: 'CircleCheck' } },
