@@ -20,15 +20,22 @@ public class JwtInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        String token = null;
         String auth = request.getHeader("Authorization");
-        if (auth == null || !auth.startsWith("Bearer ")) {
+        if (auth != null && auth.startsWith("Bearer ")) {
+            token = auth.substring(7);
+        } else {
+            // 兜底：允许 query 参数携带 token（供 <img> 等无法设置请求头的场景加载文件）
+            token = request.getParameter("token");
+        }
+        if (token == null || token.isBlank()) {
             response.setStatus(401);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"code\":401,\"msg\":\"未登录或登录已过期\"}");
             return false;
         }
         try {
-            Long userId = jwtUtil.parseUserId(auth.substring(7));
+            Long userId = jwtUtil.parseUserId(token);
             request.setAttribute("userId", userId);
             return true;
         } catch (Exception e) {
