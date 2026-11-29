@@ -63,7 +63,8 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import { confirmBox } from '../utils/confirm'
 import {
   chat, createSession, deleteSession, listDynamics, listMessages, listSessions, listReports,
   type ButlerMessage, type ButlerSession, type ToolTraceItem, type WeeklyReport,
@@ -142,7 +143,7 @@ async function send() {
 
 async function resetChat() {
   if (!currentId.value) return
-  await ElMessageBox.confirm('清空并重新开始本会话？历史消息将被删除。', '新对话', { type: 'warning' })
+  if (!(await confirmBox('清空并重新开始本会话？历史消息将被删除。', '新对话', { type: 'warning' }))) return
   const old = currentId.value
   await deleteSession(old)
   await ensureSession()

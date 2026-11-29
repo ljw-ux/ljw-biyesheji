@@ -52,7 +52,8 @@ public class NotificationWebSocket {
     public void onClose(Session session) {
         Object userId = session.getUserProperties().get("userId");
         if (userId != null) {
-            SESSIONS.remove(userId);
+            // 仅当存储的会话就是当前会话时才移除，避免多标签页时新会话被旧会话的关闭误删
+            SESSIONS.remove(userId, session);
         }
     }
 

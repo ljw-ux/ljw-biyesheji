@@ -74,8 +74,9 @@
 <script setup lang="ts">
 import '@wangeditor/editor/dist/css/style.css'
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
+import { confirmBox } from '../utils/confirm'
 import { Toolbar, Editor } from '@wangeditor/editor-for-vue'
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor/editor'
 import {
@@ -92,6 +93,7 @@ const mode = ref<'view' | 'edit'>('view')
 const editing = ref<Diary | null>(null)
 const saving = ref(false)
 const searchTimer = ref<number | null>(null)
+let openSeq = 0 // openDiary 请求序号：响应返回时序号不匹配则丢弃
 
 const form = ref({ title: '', contentHtml: '' })
 
@@ -136,7 +138,11 @@ function onSearch() {
 }
 
 async function openDiary(d: Diary) {
-  current.value = await getDiary(d.id)
+  const seq = ++openSeq
+  const res = await getDiary(d.id)
+  // 快速连续点击时仅采纳最后一次请求的响应，避免乱序返回导致详情串台
+  if (seq !== openSeq) return
+  current.value = res
   mode.value = 'view'
 }
 
@@ -189,7 +195,7 @@ async function saveDiary() {
 
 async function removeDiary() {
   if (!current.value) return
-  await ElMessageBox.confirm(`删除日记「${current.value.title}」？`, '提示', { type: 'warning' })
+  if (!(await confirmBox(`删除日记「${current.value.title}」？`, '提示', { type: 'warning' }))) return
   await deleteDiary(current.value.id)
   ElMessage.success('已删除')
   current.value = null

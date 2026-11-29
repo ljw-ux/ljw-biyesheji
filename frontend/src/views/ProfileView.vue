@@ -151,8 +151,9 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { AlarmClock } from '@element-plus/icons-vue'
+import { confirmBox } from '../utils/confirm'
 import { useUserStore } from '../stores/user'
 import { changePassword } from '../api/auth'
 import { getSettings, saveSettings as saveUserSettings, updateProfile, type UserSettings } from '../api/settings'
@@ -301,8 +302,8 @@ async function toggleRule(r: ReminderRule, enabled: any) {
 }
 
 async function delRule(r: ReminderRule) {
-  await ElMessageBox.confirm(`删除「每天 ${parseTime(r.config)} ${parseText(r.config)}」的提醒？`, '删除规则',
-    { type: 'warning' })
+  if (!(await confirmBox(`删除「每天 ${parseTime(r.config)} ${parseText(r.config)}」的提醒？`, '删除规则',
+    { type: 'warning' }))) return
   await deleteRule(r.id)
   await loadRules()
   ElMessage.success('规则已删除')

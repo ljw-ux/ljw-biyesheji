@@ -63,7 +63,11 @@ public class ButlerPatrolTask {
                 log.info("管家巡检完成 userId={}", user.getId());
             } catch (Exception e) {
                 log.error("管家巡检失败 userId={}", user.getId(), e);
-                redisTemplate.delete(key);
+                try {
+                    redisTemplate.delete(key);
+                } catch (Exception ex) {
+                    log.warn("巡检去重键清理失败 userId={}: {}", user.getId(), ex.getMessage());
+                }
             }
         }
     }

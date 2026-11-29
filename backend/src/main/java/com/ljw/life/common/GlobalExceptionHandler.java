@@ -29,6 +29,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public Result<Void> handleOther(Exception e) {
         log.error("unexpected error", e);
-        return Result.error("服务器内部错误：" + e.getMessage());
+        // 对外不暴露内部实现细节，详情仅记录日志
+        return Result.error("服务器开小差了，请稍后重试");
     }
 }

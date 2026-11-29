@@ -161,7 +161,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import { confirmBox } from '../utils/confirm'
 import {
   listMonth, listDay, createSchedule, updateSchedule, updateScheduleStatus, deleteSchedule,
   type Schedule, type ScheduleRequest,
@@ -285,7 +286,7 @@ async function changeStatus(s: Schedule, status: number) {
 }
 
 async function removeSchedule(s: Schedule) {
-  await ElMessageBox.confirm(`删除日程「${s.title}」？`, '提示', { type: 'warning' })
+  if (!(await confirmBox(`删除日程「${s.title}」？`, '提示', { type: 'warning' }))) return
   await deleteSchedule(s.id)
   ElMessage.success('已删除')
   loadMonth()

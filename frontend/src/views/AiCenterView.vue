@@ -94,8 +94,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Delete } from '@element-plus/icons-vue'
+import { confirmBox } from '../utils/confirm'
 import ButlerPanel from './ButlerPanel.vue'
 import {
   chat, createSession, deleteDocument, deleteSession, listDocuments, listMessages,
@@ -146,7 +147,7 @@ async function newSession() {
 }
 
 async function removeSession(id: number) {
-  await ElMessageBox.confirm('删除后该会话的全部消息将不可恢复，确定删除？', '删除会话', { type: 'warning' })
+  if (!(await confirmBox('删除后该会话的全部消息将不可恢复，确定删除？', '删除会话', { type: 'warning' }))) return
   await deleteSession(id)
   sessions.value = sessions.value.filter(s => s.id !== id)
   if (currentId.value === id) {
@@ -219,7 +220,7 @@ async function doRetry(d: KnowledgeDoc, e: Event) {
 }
 
 async function removeDoc(d: KnowledgeDoc) {
-  await ElMessageBox.confirm(`删除「${d.filename}」将同步清理向量数据，确定？`, '删除文档', { type: 'warning' })
+  if (!(await confirmBox(`删除「${d.filename}」将同步清理向量数据，确定？`, '删除文档', { type: 'warning' }))) return
   await deleteDocument(d.id)
   docs.value = await listDocuments()
   ElMessage.success('文档已删除')

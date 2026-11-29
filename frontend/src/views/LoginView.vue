@@ -43,11 +43,12 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const mode = ref('login')
 const loading = ref(false)
@@ -64,7 +65,10 @@ async function onLogin() {
   try {
     await userStore.login(loginForm.username, loginForm.password)
     ElMessage.success('登录成功')
-    router.push('/')
+    // 按来源页回跳；redirect 仅允许站内路径（以 / 开头且不以 // 开头），否则回退首页
+    const redirect = route.query.redirect as string | undefined
+    const target = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+    router.push(target)
   } finally {
     loading.value = false
   }

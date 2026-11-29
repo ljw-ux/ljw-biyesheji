@@ -104,9 +104,9 @@
           <b>收支明细</b>
           <div>
             <el-date-picker v-model="filterMonth" type="month" value-format="YYYY-MM" placeholder="全部月份"
-              clearable style="width: 130px" @change="loadRecords" />
+              clearable style="width: 130px" @change="onFilterChange" />
             <el-select v-model="filterType" placeholder="全部类型" clearable style="width: 110px; margin-left: 8px"
-              @change="loadRecords">
+              @change="onFilterChange">
               <el-option label="支出" :value="2" />
               <el-option label="收入" :value="1" />
             </el-select>
@@ -168,7 +168,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import { confirmBox } from '../utils/confirm'
 import {
   listCategories, createCategory, deleteCategory,
   listRecords, createRecord, deleteRecord,
@@ -229,6 +230,12 @@ async function loadRecords() {
   totalRecords.value = data.total
 }
 
+/** 筛选变化时重置到第一页再加载 */
+function onFilterChange() {
+  page.value = 1
+  loadRecords()
+}
+
 async function saveRecord() {
   if (!recordForm.amount || recordForm.amount <= 0) {
     ElMessage.warning('请输入大于 0 的金额')
@@ -248,7 +255,7 @@ async function saveRecord() {
 }
 
 async function removeRecord(r: ExpenseRecord) {
-  await ElMessageBox.confirm('删除这条记录？', '提示', { type: 'warning' })
+  if (!(await confirmBox('删除这条记录？', '提示', { type: 'warning' }))) return
   await deleteRecord(r.id)
   ElMessage.success('已删除')
   await loadSummary()
@@ -264,7 +271,7 @@ async function addCategory() {
 }
 
 async function removeCategory(c: ExpenseCategory) {
-  await ElMessageBox.confirm(`删除分类「${c.name}」？已有记录的 categoryId 将显示为“已删除”`, '提示', { type: 'warning' })
+  if (!(await confirmBox(`删除分类「${c.name}」？已有记录的 categoryId 将显示为“已删除”`, '提示', { type: 'warning' }))) return
   await deleteCategory(c.id)
   categories.value = await listCategories()
 }
