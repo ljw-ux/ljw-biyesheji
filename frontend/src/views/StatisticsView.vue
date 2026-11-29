@@ -1,5 +1,9 @@
 <template>
   <div class="stats-page">
+    <div class="page-banner">
+      <h2>统计报表</h2>
+      <p>多维度可视化统计，支持 Excel 导出（明细 + 汇总）</p>
+    </div>
     <!-- 顶部：时间范围 + 导出 -->
     <el-card shadow="never" class="toolbar">
       <div class="toolbar-row">
@@ -153,7 +157,7 @@ function renderCharts() {
     yAxis: { type: 'value', minInterval: 1 },
     series: [{
       type: 'bar', barWidth: 40, data: s.scheduleDist.map(p => p.count),
-      itemStyle: { borderRadius: [6, 6, 0, 0], color: '#409eff' },
+      itemStyle: { borderRadius: [6, 6, 0, 0], color: '#6366f1' },
     }],
   })
 
@@ -218,21 +222,6 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.summary-card {
-  text-align: center;
-}
-
-.sum-label {
-  color: #909399;
-  font-size: 13px;
-}
-
-.sum-value {
-  font-size: 22px;
-  font-weight: 700;
-  margin-top: 6px;
-}
-
 .sum-value.income {
   color: #67c23a;
 }
@@ -244,5 +233,6 @@ onBeforeUnmount(() => {
 .chart-box {
   height: 300px;
   width: 100%;
+  border-radius: 12px;
 }
 </style>

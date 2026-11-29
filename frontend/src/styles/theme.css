@@ -1,0 +1,150 @@
+/* ============ 全局设计基调（渐变活力风） ============ */
+:root {
+  /* 靛紫品牌色（与登录页 #667eea→#764ba2 同源） */
+  --brand-primary: #6366f1;
+  --brand-primary-dark: #4f46e5;
+  --brand-primary-darker: #4338ca;
+  --brand-light-9: #eef0fe;
+  --brand-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --aside-gradient: linear-gradient(180deg, #1e1b4b 0%, #312e81 55%, #4338ca 140%);
+
+  /* 中性色 */
+  --page-bg: #f4f5fa;
+  --text-primary: #303133;
+  --text-regular: #606266;
+  --text-secondary: #909399;
+
+  /* 圆角与阴影 */
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 2px 12px rgba(99, 102, 241, 0.08);
+  --shadow-header: 0 1px 4px rgba(0, 21, 41, 0.08);
+}
+
+/* ============ Element Plus 主色覆盖 ============ */
+:root {
+  --el-color-primary: #6366f1;
+  --el-color-primary-light-3: #8487f4;
+  --el-color-primary-light-5: #b3b5f8;
+  --el-color-primary-light-7: #d9dafb;
+  --el-color-primary-light-8: #e9eafd;
+  --el-color-primary-light-9: #eef0fe;
+  --el-color-primary-dark-2: #4f46e5;
+}
+
+/* ============ 公共类 ============ */
+body {
+  background: var(--page-bg);
+}
+
+/* 页面渐变横幅 */
+.page-banner {
+  position: relative;
+  overflow: hidden;
+  background: var(--brand-gradient);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 18px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.25);
+}
+
+.page-banner::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -60px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.page-banner::before {
+  content: '';
+  position: absolute;
+  right: 120px;
+  bottom: -70px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.page-banner h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.page-banner p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+/* 统一概览卡 */
+.summary-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.16);
+}
+
+.summary-card .sum-label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.summary-card .sum-value {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 6px;
+  color: var(--text-primary);
+}
+
+/* 带右侧图标的卡片，数值让出图标空间 */
+.summary-card:has(.sum-icon) .sum-value {
+  padding-right: 52px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-card .sum-icon {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-light-9);
+  color: var(--brand-primary);
+  font-size: 22px;
+}
+
+/* 统一卡片头部 */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-head b {
+  font-size: 15px;
+  color: var(--text-primary);
+}

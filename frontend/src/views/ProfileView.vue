@@ -1,5 +1,9 @@
 <template>
   <div class="profile-page">
+    <div class="page-banner">
+      <h2>个人设置</h2>
+      <p>资料维护 · AI 数据授权 · 管家服务配置 · 健康阈值</p>
+    </div>
     <el-row :gutter="16">
       <!-- 个人资料 -->
       <el-col :span="12">

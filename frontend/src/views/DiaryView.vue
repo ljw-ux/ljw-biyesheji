@@ -1,5 +1,9 @@
 <template>
   <div class="diary-page">
+    <div class="page-banner">
+      <h2>日记随笔</h2>
+      <p>富文本记录心情，支持图片与关键词检索</p>
+    </div>
     <el-row :gutter="16">
       <!-- 左侧：列表与检索 -->
       <el-col :span="8">
@@ -207,11 +211,6 @@ onMounted(loadList)
 <style scoped>
 .diary-page {
   padding: 4px;
-}
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 .diary-item {
   padding: 10px 6px;

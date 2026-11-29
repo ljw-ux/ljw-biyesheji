@@ -1,5 +1,9 @@
 <template>
   <div class="expense-page">
+    <div class="page-banner">
+      <h2>消费记账</h2>
+      <p>收支记录 · 分类管理 · 预算执行 · 超支提醒</p>
+    </div>
     <!-- 概览卡 -->
     <el-row :gutter="16">
       <el-col :span="8">
@@ -86,7 +90,7 @@
             <span>{{ c.name }}</span>
             <el-progress :percentage="c.budget > 0 ? Math.min(Math.round((c.spent / c.budget) * 100), 100) : 0"
               :stroke-width="8" style="flex: 1; margin: 0 8px"
-              :color="c.budget > 0 && c.spent > c.budget ? '#f56c6c' : '#409eff'" />
+              :color="c.budget > 0 && c.spent > c.budget ? '#f56c6c' : '#6366f1'" />
             <span class="cat-budget-num">{{ c.spent }} / {{ c.budget || '未设' }}</span>
           </div>
         </el-card>
@@ -343,11 +347,6 @@ onMounted(loadAll)
   font-size: 12px;
   color: #909399;
   white-space: nowrap;
-}
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 .pager {
   margin-top: 12px;

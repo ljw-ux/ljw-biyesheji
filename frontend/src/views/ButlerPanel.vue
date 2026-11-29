@@ -228,7 +228,7 @@ onMounted(ensureSession)
 
 .bubble.user {
   margin-left: auto;
-  background: #409eff;
+  background: var(--brand-gradient);
   color: #fff;
 }
 

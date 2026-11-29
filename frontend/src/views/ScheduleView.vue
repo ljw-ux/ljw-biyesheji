@@ -1,5 +1,9 @@
 <template>
   <div class="schedule-page">
+    <div class="page-banner">
+      <h2>日程与待办</h2>
+      <p>安排每一天，月历视图 + 待办清单 + 到点提醒</p>
+    </div>
     <el-row :gutter="16">
       <!-- 月历视图 -->
       <el-col :span="14">
@@ -67,7 +71,7 @@
           <!-- 页内完成度概览 -->
           <div class="todo-overview">
             <el-progress type="dashboard" :percentage="stats.rate" :width="72" :stroke-width="8"
-              :color="stats.rate >= 80 ? '#67c23a' : '#409eff'">
+              :color="stats.rate >= 80 ? '#67c23a' : '#6366f1'">
               <template #default>
                 <span class="rate-num">{{ stats.rate }}%</span>
               </template>
@@ -333,11 +337,6 @@ function priorityType(p: number) {
 .schedule-page {
   padding: 4px;
 }
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
 .cell-day {
   display: flex;
   flex-direction: column;
@@ -359,7 +358,7 @@ function priorityType(p: number) {
   background: #909399;
 }
 .dot.st-1 {
-  background: #409eff;
+  background: var(--brand-primary);
 }
 .dot.st-2 {
   background: #67c23a;

@@ -1,5 +1,9 @@
 <template>
   <div class="health-page">
+    <div class="page-banner">
+      <h2>健康打卡</h2>
+      <p>运动 / 睡眠 / 心情 / 饮食，每日四维打卡与规律提醒</p>
+    </div>
     <el-row :gutter="16">
       <!-- 今日打卡 -->
       <el-col :span="10">
@@ -53,7 +57,7 @@
               :title="cell.record ? `${cell.date}：运动${cell.record.exerciseMinutes ?? 0}分/睡眠${cell.record.sleepHours ?? '-'}h/心情${cell.record.moodLevel ?? '-'}分` : cell.date || ''">
               <span class="hm-day">{{ cell.date ? Number(cell.date.slice(8)) : '' }}</span>
               <span v-if="cell.record" class="hm-icon">
-                {{ cell.record.exerciseMinutes > 0 ? '🏃' : '' }}{{ cell.record.moodLevel && cell.record.moodLevel >= 4 ? '😊' : '' }}
+                {{ (cell.record.exerciseMinutes ?? 0) > 0 ? '🏃' : '' }}{{ cell.record.moodLevel && cell.record.moodLevel >= 4 ? '😊' : '' }}
               </span>
             </div>
           </div>
@@ -181,12 +185,6 @@ onMounted(loadAll)
 </script>
 
 <style scoped>
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
 .tip {
   font-size: 12px;
   color: #c0c4cc;

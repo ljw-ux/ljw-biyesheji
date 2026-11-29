@@ -1,9 +1,12 @@
 <template>
   <el-container class="layout">
     <el-aside width="220px" class="aside">
-      <div class="logo">生活管理系统</div>
-      <el-menu :default-active="$route.path" router background-color="#304156" text-color="#bfcbd9"
-        active-text-color="#409EFF" style="border-right: none">
+      <div class="logo">
+        <span class="logo-badge">生</span>
+        <span>生活管理系统</span>
+      </div>
+      <el-menu :default-active="$route.path" router text-color="#c7cbf5"
+        active-text-color="#ffffff" class="side-menu">
         <el-menu-item v-for="m in menus" :key="m.path" :index="m.path">
           <el-icon><component :is="m.icon" /></el-icon>
           <span>{{ m.title }}</span>
@@ -107,22 +110,60 @@ function onCommand(cmd: string) {
   height: 100%;
 }
 .aside {
-  background-color: #304156;
+  background: var(--aside-gradient);
+  display: flex;
+  flex-direction: column;
 }
 .logo {
-  height: 60px;
-  line-height: 60px;
-  text-align: center;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   color: #fff;
   font-size: 16px;
   font-weight: bold;
-  background-color: #263445;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+.logo-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.side-menu {
+  border-right: none;
+  background: transparent;
+  padding: 8px 0;
+  flex: 1;
+  overflow-y: auto;
+}
+.side-menu :deep(.el-menu-item) {
+  margin: 4px 10px;
+  border-radius: 10px;
+  height: 44px;
+  transition: background 0.2s, color 0.2s;
+}
+.side-menu :deep(.el-menu-item:hover) {
+  background: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+.side-menu :deep(.el-menu-item.is-active) {
+  background: var(--brand-gradient);
+  background-color: transparent;
+  font-weight: 600;
 }
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e6e6e6;
+  background: #fff;
+  box-shadow: var(--shadow-header);
 }
 .header-right {
   display: flex;
@@ -141,7 +182,8 @@ function onCommand(cmd: string) {
   color: #606266;
 }
 .main {
-  background-color: #f0f2f5;
+  background: var(--page-bg);
+  padding: 20px;
 }
 .notify-toolbar {
   display: flex;
@@ -150,14 +192,14 @@ function onCommand(cmd: string) {
 }
 .notify-item {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   margin-bottom: 8px;
   border: 1px solid #ebeef5;
 }
 .notify-item.unread {
-  background: #ecf5ff;
-  border-color: #d9ecff;
+  background: var(--brand-light-9);
+  border-color: var(--el-color-primary-light-7);
 }
 .notify-head {
   display: flex;

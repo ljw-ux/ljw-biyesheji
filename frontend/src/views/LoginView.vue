@@ -1,7 +1,11 @@
 <template>
   <div class="login-page">
+    <div class="deco deco-1" />
+    <div class="deco deco-2" />
     <el-card class="login-card">
+      <div class="brand-badge">生</div>
       <h2 class="title">个人生活管理系统</h2>
+      <p class="subtitle">记录生活 · 管理时间 · AI 陪伴</p>
       <el-tabs v-model="mode">
         <el-tab-pane label="登录" name="login">
           <el-form :model="loginForm" label-width="0" @keyup.enter="onLogin">
@@ -90,15 +94,60 @@ async function onRegister() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--brand-gradient);
+  position: relative;
+  overflow: hidden;
+}
+.deco {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+.deco-1 {
+  width: 320px;
+  height: 320px;
+  left: -100px;
+  top: -120px;
+}
+.deco-2 {
+  width: 260px;
+  height: 260px;
+  right: -80px;
+  bottom: -100px;
 }
 .login-card {
   width: 400px;
-  padding: 8px 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 40px rgba(30, 27, 75, 0.35);
+  position: relative;
+  z-index: 1;
+}
+.brand-badge {
+  width: 52px;
+  height: 52px;
+  margin: 4px auto 0;
+  border-radius: 16px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
 }
 .title {
   text-align: center;
-  margin-bottom: 16px;
-  color: #303133;
+  margin: 12px 0 4px;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.subtitle {
+  text-align: center;
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 </style>

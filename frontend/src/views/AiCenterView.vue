@@ -230,8 +230,8 @@ onMounted(() => {
 }
 
 .ai-tab.active {
-  color: #409eff;
-  border-bottom-color: #409eff;
+  color: var(--brand-primary);
+  border-bottom-color: var(--brand-primary);
   font-weight: 600;
 }
 
@@ -276,8 +276,8 @@ onMounted(() => {
 }
 
 .session-item.active {
-  background: #ecf5ff;
-  color: #409eff;
+  background: var(--brand-light-9);
+  color: var(--brand-primary);
 }
 
 .session-title {
@@ -367,7 +367,7 @@ onMounted(() => {
 
 .bubble.user {
   margin-left: auto;
-  background: #409eff;
+  background: var(--brand-gradient);
   color: #fff;
 }
 
