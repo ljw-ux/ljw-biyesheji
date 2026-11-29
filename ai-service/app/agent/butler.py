@@ -4,6 +4,7 @@
 未授权时接口返回 {"code":403,"msg":"..."}，由 Agent 转述并建议用户到设置页开启。
 """
 import json
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -81,7 +82,8 @@ def _get_llm() -> ChatOpenAI:
 
 
 def _backend(path: str, params: dict | None = None, json_body: dict | None = None) -> str:
-    """调用主后端内部数据接口，把响应原文交给 LLM（含拒绝信息）"""
+    """调用主后端内部数据接口，把响应原文交给 LLM（含拒绝信息）。
+    trust_env=False：强制直连本地服务，避免系统代理（Clash 等）拦截 localhost 请求返回 502。"""
     try:
         r = httpx.request(
             "POST" if json_body is not None else "GET",
@@ -90,6 +92,7 @@ def _backend(path: str, params: dict | None = None, json_body: dict | None = Non
             json=json_body,
             headers={"X-Service-Token": SERVICE_TOKEN},
             timeout=60,
+            trust_env=False,
         )
         data = r.json()
     except Exception as e:  # 后端不可达时也要给 LLM 一个可转述的结果
@@ -139,7 +142,13 @@ def run_agent(user_id: int, system_prompt: str, user_content: str,
     tool_map = {t.name: t for t in tools}
     llm_with_tools = llm.bind_tools(tools)
 
-    messages: list = [SystemMessage(content=system_prompt)]
+    # 注入当前时间：保证"今天/明天/今晚"等相对时间解析正确
+    now = datetime.now()
+    weekday = "一二三四五六日"[now.weekday()]
+    time_hint = SystemMessage(
+        content=f"当前时间：{now.strftime('%Y-%m-%d %H:%M')} 星期{weekday}。"
+    )
+    messages: list = [SystemMessage(content=system_prompt), time_hint]
     for h in (history or [])[-6:]:
         role = h.get("role")
         content = (h.get("content") or "").strip()
