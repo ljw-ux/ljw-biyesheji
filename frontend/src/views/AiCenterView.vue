@@ -39,6 +39,10 @@
           <el-tag size="small" :type="d.status === 'ready' ? 'success' : d.status === 'failed' ? 'danger' : 'info'">
             {{ d.status === 'ready' ? `${d.chunkCount} 片` : d.status === 'failed' ? '失败' : '解析中' }}
           </el-tag>
+          <label v-if="d.status === 'failed'" class="doc-retry">
+            重传
+            <input type="file" accept=".txt,.md,.pdf,.docx" @change="doRetry(d, $event)" />
+          </label>
           <el-icon class="doc-del" @click="removeDoc(d)">
             <Delete />
           </el-icon>
@@ -188,6 +192,25 @@ async function doUpload(options: { file: File }) {
   }
 }
 
+/** failed 文档重传：上传新文件成功后清理旧的失败记录 */
+async function doRetry(d: KnowledgeDoc, e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  uploading.value = true
+  try {
+    const doc = await uploadDocument(file)
+    await deleteDocument(d.id)
+    ElMessage.success(`${doc.filename} 已重新入库（${doc.chunkCount} 个片段）`)
+  } catch {
+    /* request 层已提示错误 */
+  } finally {
+    docs.value = await listDocuments()
+    uploading.value = false
+    input.value = ''
+  }
+}
+
 async function removeDoc(d: KnowledgeDoc) {
   await ElMessageBox.confirm(`删除「${d.filename}」将同步清理向量数据，确定？`, '删除文档', { type: 'warning' })
   await deleteDocument(d.id)
@@ -313,6 +336,17 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
+}
+
+.doc-retry {
+  color: var(--brand-primary);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.doc-retry input {
+  display: none;
 }
 
 .kb-tip {
