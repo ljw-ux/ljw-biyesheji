@@ -1,32 +1,44 @@
 package com.ljw.life.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ljw.life.common.BizException;
 import com.ljw.life.controller.AiClient;
 import com.ljw.life.entity.ChatMessage;
 import com.ljw.life.entity.ChatSession;
 import com.ljw.life.entity.HealthRecord;
+import com.ljw.life.entity.Schedule;
+import com.ljw.life.entity.User;
 import com.ljw.life.entity.WeeklyReport;
 import com.ljw.life.mapper.ChatMessageMapper;
 import com.ljw.life.mapper.ChatSessionMapper;
+import com.ljw.life.mapper.ExpenseRecordMapper;
 import com.ljw.life.mapper.HealthRecordMapper;
+import com.ljw.life.mapper.ScheduleMapper;
+import com.ljw.life.mapper.TodoMapper;
+import com.ljw.life.mapper.UserMapper;
 import com.ljw.life.mapper.WeeklyReportMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 生活管家：对话（Agent 工具集）+ 管家动态 + 每日巡检 + 健康周报
+ * 生活管家：对话（Agent 工具集）+ 开场简报 + 管家动态 + 每日巡检 + 健康周报
  */
 @Slf4j
 @Service
@@ -34,24 +46,42 @@ public class ButlerService {
 
     private static final String TYPE_BUTLER = "butler";
     private static final String DYNAMIC_TITLE = "管家动态";
+    private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
+    /** 开场问候语生成失败时的固定兜底文案 */
+    private static final String DEFAULT_GREETING = "你好，我是你的生活管家，有什么可以帮你？";
 
     private final ChatSessionMapper sessionMapper;
     private final ChatMessageMapper messageMapper;
     private final HealthRecordMapper healthRecordMapper;
     private final WeeklyReportMapper weeklyReportMapper;
+    private final ScheduleMapper scheduleMapper;
+    private final TodoMapper todoMapper;
+    private final ExpenseRecordMapper expenseRecordMapper;
+    private final UserMapper userMapper;
     private final AiClient aiClient;
     private final NotificationService notificationService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final StringRedisTemplate redisTemplate;
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            // 缓存读回时浮点数按 BigDecimal 解析，保证命中缓存的响应与首次生成严格一致（如 25.50 不退化为 25.5）
+            .configure(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS, true);
 
     public ButlerService(ChatSessionMapper sessionMapper, ChatMessageMapper messageMapper,
                          HealthRecordMapper healthRecordMapper, WeeklyReportMapper weeklyReportMapper,
-                         AiClient aiClient, NotificationService notificationService) {
+                         ScheduleMapper scheduleMapper, TodoMapper todoMapper,
+                         ExpenseRecordMapper expenseRecordMapper, UserMapper userMapper,
+                         AiClient aiClient, NotificationService notificationService,
+                         StringRedisTemplate redisTemplate) {
         this.sessionMapper = sessionMapper;
         this.messageMapper = messageMapper;
         this.healthRecordMapper = healthRecordMapper;
         this.weeklyReportMapper = weeklyReportMapper;
+        this.scheduleMapper = scheduleMapper;
+        this.todoMapper = todoMapper;
+        this.expenseRecordMapper = expenseRecordMapper;
+        this.userMapper = userMapper;
         this.aiClient = aiClient;
         this.notificationService = notificationService;
+        this.redisTemplate = redisTemplate;
     }
 
     // ---------- 对话 ----------
@@ -135,6 +165,179 @@ public class ButlerService {
         data.put("answer", answer);
         data.put("toolTrace", trace);
         return data;
+    }
+
+    // ---------- 开场简报 ----------
+
+    /**
+     * 开场简报：用户每天首次进入管家页面时生成「AI 问候语 + 当日真实数据卡」。
+     * 缓存策略：Redis key 为 butler:briefing:{userId}:{yyyyMMdd}，当天内所有请求直接复用
+     * 同一份简报（数据与问候语当天不重复生成，避免每次进入都触发聚合查询与 LLM 调用）；
+     * TTL 设到次日 0 点，跨天自然失效后重新生成。
+     */
+    public Map<String, Object> briefing(Long userId) {
+        String today = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String key = "butler:briefing:" + userId + ":" + today;
+        // 命中当天缓存：直接返回缓存 JSON，不再聚合、不再调用 AI
+        try {
+            String cached = redisTemplate.opsForValue().get(key);
+            if (cached != null && !cached.isBlank()) {
+                return objectMapper.readValue(cached, new TypeReference<Map<String, Object>>() {
+                });
+            }
+        } catch (Exception e) {
+            log.warn("简报缓存读取失败，降级为实时聚合：{}", e.getMessage());
+        }
+
+        // 聚合当日事实（AI 数据授权 ai_read 关闭的类型不出现在 facts，置 null）
+        Map<String, Boolean> aiRead = aiReadAllowed(userId);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("schedule", aiRead.get("schedule") ? buildScheduleFact(userId) : null);
+        data.put("todo", buildTodoFact(userId));
+        data.put("expense", aiRead.get("expense") ? buildExpenseFact(userId) : null);
+        data.put("health", aiRead.get("health") ? buildHealthFact(userId) : null);
+
+        // AI 问候语：失败时降级为固定文案，不拖垮整体
+        String greeting;
+        try {
+            greeting = aiClient.butlerGreeting(data);
+        } catch (Exception e) {
+            log.warn("开场问候语生成失败，使用默认文案：{}", e.getMessage());
+            greeting = DEFAULT_GREETING;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("greeting", greeting);
+        result.put("data", data);
+
+        // 未命中缓存：聚合 + 问候完成后写入 Redis，TTL 到次日 0 点
+        try {
+            Duration ttl = Duration.between(LocalDateTime.now(), LocalDate.now().plusDays(1).atStartOfDay());
+            if (!ttl.isNegative() && !ttl.isZero()) {
+                redisTemplate.opsForValue().set(key, objectMapper.writeValueAsString(result), ttl);
+            }
+        } catch (Exception e) {
+            log.warn("简报缓存写入失败：{}", e.getMessage());
+        }
+        return result;
+    }
+
+    /** 读取用户 AI 数据授权（ai_read：expense/health/schedule 三布尔），未配置默认允许 */
+    private Map<String, Boolean> aiReadAllowed(Long userId) {
+        Map<String, Boolean> allow = new HashMap<>();
+        allow.put("schedule", true);
+        allow.put("expense", true);
+        allow.put("health", true);
+        try {
+            User user = userMapper.findById(userId);
+            String json = user == null ? null : user.getPrivacySettings();
+            if (json != null && !json.isBlank()) {
+                Map<String, Object> settings = objectMapper.readValue(json,
+                        new TypeReference<Map<String, Object>>() {
+                        });
+                if (settings.get("ai_read") instanceof Map<?, ?> aiRead) {
+                    for (String type : List.of("schedule", "expense", "health")) {
+                        if (Boolean.FALSE.equals(aiRead.get(type))) {
+                            allow.put(type, false);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // 授权配置读取失败按默认允许处理，不影响简报整体
+        }
+        return allow;
+    }
+
+    /** 今日日程事实：条数 + 最近一条（今天尚未开始的下一条，全部已过则取最后一条）的时间与标题 */
+    private Map<String, Object> buildScheduleFact(Long userId) {
+        try {
+            LocalDateTime dayStart = LocalDate.now().atStartOfDay();
+            List<Schedule> list = scheduleMapper.listDay(userId, dayStart, dayStart.plusDays(1));
+            Map<String, Object> fact = new LinkedHashMap<>();
+            fact.put("count", list.size());
+            if (!list.isEmpty()) {
+                LocalDateTime now = LocalDateTime.now();
+                Schedule next = null;
+                for (Schedule s : list) {
+                    if (s.getStartTime() != null && !s.getStartTime().isBefore(now)) {
+                        next = s;
+                        break;
+                    }
+                }
+                if (next == null) {
+                    next = list.get(list.size() - 1);
+                }
+                fact.put("nextTime", next.getStartTime() == null ? null : HH_MM.format(next.getStartTime()));
+                fact.put("nextTitle", next.getTitle());
+            }
+            return fact;
+        } catch (Exception e) {
+            log.warn("简报日程数据聚合失败：{}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 今日待办事实：未完成数 / 总数（复用统一统计聚合） */
+    private Map<String, Object> buildTodoFact(Long userId) {
+        try {
+            Map<String, Object> stats = todoMapper.countStats(userId);
+            long total = stats.get("total") == null ? 0 : ((Number) stats.get("total")).longValue();
+            long done = stats.get("done") == null ? 0 : ((Number) stats.get("done")).longValue();
+            Map<String, Object> fact = new LinkedHashMap<>();
+            fact.put("open", total - done);
+            fact.put("total", total);
+            return fact;
+        } catch (Exception e) {
+            log.warn("简报待办数据聚合失败：{}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 消费事实：今日支出 + 本月支出（复用区间收支聚合，type=2 为支出） */
+    private Map<String, Object> buildExpenseFact(Long userId) {
+        try {
+            LocalDate today = LocalDate.now();
+            LocalDate monthStart = today.withDayOfMonth(1);
+            Map<String, Object> fact = new LinkedHashMap<>();
+            fact.put("today", sumExpense(expenseRecordMapper.sumByType(userId, today, today.plusDays(1))));
+            fact.put("month", sumExpense(expenseRecordMapper.sumByType(userId, monthStart, today.plusDays(1))));
+            return fact;
+        } catch (Exception e) {
+            log.warn("简报消费数据聚合失败：{}", e.getMessage());
+            return null;
+        }
+    }
+
+    private BigDecimal sumExpense(List<Map<String, Object>> rows) {
+        BigDecimal sum = BigDecimal.ZERO;
+        if (rows == null) {
+            return sum;
+        }
+        for (Map<String, Object> row : rows) {
+            if (((Number) row.get("type")).intValue() == 2 && row.get("total") != null) {
+                sum = sum.add(new BigDecimal(row.get("total").toString()));
+            }
+        }
+        return sum;
+    }
+
+    /** 健康事实：今日是否打卡 + 睡眠时长/心情分/运动分钟 */
+    private Map<String, Object> buildHealthFact(Long userId) {
+        try {
+            HealthRecord r = healthRecordMapper.findByDate(userId, LocalDate.now());
+            Map<String, Object> fact = new LinkedHashMap<>();
+            fact.put("checked", r != null);
+            if (r != null) {
+                fact.put("sleepHours", r.getSleepHours());
+                fact.put("mood", r.getMoodLevel());
+                fact.put("exerciseMinutes", r.getExerciseMinutes());
+            }
+            return fact;
+        } catch (Exception e) {
+            log.warn("简报健康数据聚合失败：{}", e.getMessage());
+            return null;
+        }
     }
 
     // ---------- 管家动态 ----------

@@ -144,3 +144,14 @@ def butler_weekly(req: ButlerWeeklyRequest, x_service_token: str | None = Header
     """健康周报：主后端汇总事实 → DeepSeek 生成周报文本"""
     check_service_token(x_service_token)
     return {"report": butler.weekly_report(req.facts)}
+
+
+class ButlerGreetingRequest(BaseModel):
+    facts: dict = {}
+
+
+@router.post("/butler/greeting")
+def butler_greeting(req: ButlerGreetingRequest, x_service_token: str | None = Header(default=None)):
+    """开场简报问候语：主后端聚合今日事实 facts → DeepSeek 生成 2-3 句中文开场白"""
+    check_service_token(x_service_token)
+    return {"greeting": butler.greeting(req.facts)}

@@ -32,6 +32,23 @@ export interface WeeklyReport {
   createdAt?: string
 }
 
+/** 开场简报当日数据卡（某类授权关闭或无数据时为 null） */
+export interface BriefingData {
+  schedule: { count: number; nextTime?: string; nextTitle?: string } | null
+  todo: { open: number; total: number } | null
+  expense: { today: number; month: number } | null
+  health: { checked: boolean; sleepHours?: number; mood?: number; exerciseMinutes?: number } | null
+}
+
+export interface ButlerBriefing {
+  greeting: string
+  data: BriefingData
+}
+
+export function getBriefing() {
+  return request.get<never, ButlerBriefing>('/butler/briefing')
+}
+
 export function createSession() {
   return request.post<never, ButlerSession>('/butler/sessions')
 }

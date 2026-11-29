@@ -62,6 +62,13 @@ public class ButlerController {
         return Result.ok(butlerService.chat(userId, body.sessionId(), body.question()));
     }
 
+    // ---------- 开场简报 ----------
+    /** 每天首次进入管家页面时调用：AI 问候语 + 当日数据卡（后端按 用户+日期 当天缓存） */
+    @GetMapping("/briefing")
+    public Result<Map<String, Object>> briefing(@RequestAttribute("userId") Long userId) {
+        return Result.ok(butlerService.briefing(userId));
+    }
+
     // ---------- 动态与周报 ----------
     @GetMapping("/dynamics")
     public Result<List<Map<String, Object>>> dynamics(@RequestAttribute("userId") Long userId) {

@@ -43,6 +43,9 @@ public class AiClient {
     public record ButlerWeeklyPayload(long user_id, String facts) {
     }
 
+    public record ButlerGreetingPayload(Map<String, Object> facts) {
+    }
+
     public AiClient(@Value("${life.ai.base-url}") String baseUrl,
                     @Value("${life.service-token}") String serviceToken) {
         // 本地服务间通信强制 HTTP/1.1：JDK HttpClient 默认尝试 h2c 升级，
@@ -190,6 +193,29 @@ public class AiClient {
                 throw new BizException("AI 服务无响应");
             }
             return String.valueOf(resp.get("report"));
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(500, "AI 服务调用失败：" + e.getMessage());
+        }
+    }
+
+    /** 开场简报问候语：把当日事实数据交给 AI 生成 2-3 句中文开场白 */
+    @SuppressWarnings("unchecked")
+    public String butlerGreeting(Map<String, Object> facts) {
+        try {
+            String json = objectMapper.writeValueAsString(new ButlerGreetingPayload(facts));
+            Map<String, Object> resp = restClient.post()
+                    .uri("/api/butler/greeting")
+                    .header("X-Service-Token", serviceToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(json)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null || resp.get("greeting") == null) {
+                throw new BizException("AI 服务无响应");
+            }
+            return String.valueOf(resp.get("greeting"));
         } catch (BizException e) {
             throw e;
         } catch (Exception e) {

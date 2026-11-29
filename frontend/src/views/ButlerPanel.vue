@@ -14,8 +14,43 @@
       </template>
 
       <div class="chat-box" ref="chatBoxRef">
-        <div v-if="messages.length === 0" class="empty-tip">
+        <div v-if="messages.length === 0 && !briefingLoading && !briefing && !briefingFailed" class="empty-tip">
           <el-empty description="试试问我：这周我花了多少钱 / 最近睡眠怎么样 / 明天有什么安排 / 每天22点提醒我写日记" />
+        </div>
+        <!-- 开场简报加载中 -->
+        <div v-if="briefingLoading" class="chat-item">
+          <div class="bubble assistant">
+            <div class="content">管家正在整理你的今日概况…</div>
+          </div>
+        </div>
+        <!-- 开场简报卡：AI 问候语 + 今日数据 + 快捷指令 -->
+        <div v-else-if="briefing" class="chat-item">
+          <div class="briefing-card">
+            <div class="briefing-greeting">{{ briefing.greeting }}</div>
+            <div class="briefing-data">
+              <span v-if="briefing.data.schedule" class="data-item">
+                今日日程 {{ briefing.data.schedule.count }} 条<template v-if="briefing.data.schedule.nextTime">，下一条 {{ briefing.data.schedule.nextTime }} {{ briefing.data.schedule.nextTitle }}</template>
+              </span>
+              <span v-if="briefing.data.todo" class="data-item">
+                待办 未完成 {{ briefing.data.todo.open }}/{{ briefing.data.todo.total }}
+              </span>
+              <span v-if="briefing.data.expense" class="data-item">
+                今日支出 ¥{{ briefing.data.expense.today }}（本月 ¥{{ briefing.data.expense.month }}）
+              </span>
+              <span v-if="briefing.data.health" class="data-item">健康 {{ healthText }}</span>
+            </div>
+            <div class="briefing-chips">
+              <button v-for="c in QUICK_COMMANDS" :key="c" type="button" class="quick-chip" @click="quickSend(c)">
+                {{ c }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- 开场简报失败：仅提示，不影响手动对话 -->
+        <div v-else-if="briefingFailed" class="chat-item">
+          <div class="bubble assistant">
+            <div class="content">简报暂时不可用，你可以直接和我对话</div>
+          </div>
         </div>
         <div v-for="(m, i) in messages" :key="i" class="chat-item">
           <div class="bubble" :class="m.role">
@@ -62,12 +97,12 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { confirmBox } from '../utils/confirm'
 import {
-  chat, createSession, deleteSession, listDynamics, listMessages, listSessions, listReports,
-  type ButlerMessage, type ButlerSession, type ToolTraceItem, type WeeklyReport,
+  chat, createSession, deleteSession, getBriefing, listDynamics, listMessages, listSessions, listReports,
+  type ButlerBriefing, type ButlerMessage, type ButlerSession, type ToolTraceItem, type WeeklyReport,
 } from '../api/butler'
 
 const sessions = ref<ButlerSession[]>([])
@@ -81,6 +116,12 @@ const dynVisible = ref(false)
 const repVisible = ref(false)
 const chatBoxRef = ref<HTMLElement>()
 
+const QUICK_COMMANDS = ['帮我建个提醒', '记一笔消费', '今天有什么日程', '写篇日记']
+
+const briefing = ref<ButlerBriefing | null>(null)
+const briefingLoading = ref(false)
+const briefingFailed = ref(false)
+
 const TOOL_NAMES: Record<string, string> = {
   query_expense: '查询消费',
   query_health: '查询健康',
@@ -91,6 +132,33 @@ const TOOL_NAMES: Record<string, string> = {
 
 function toolLabel(name: string) {
   return TOOL_NAMES[name] || name
+}
+
+/** 健康数据文案：已打卡（附睡眠/心情/运动）或未打卡 */
+const healthText = computed(() => {
+  const h = briefing.value?.data.health
+  if (!h) return ''
+  if (!h.checked) return '今日未打卡'
+  const parts: string[] = ['已打卡']
+  if (h.sleepHours != null) parts.push(`睡眠 ${h.sleepHours} 小时`)
+  if (h.mood != null) parts.push(`心情 ${h.mood} 分`)
+  if (h.exerciseMinutes != null) parts.push(`运动 ${h.exerciseMinutes} 分钟`)
+  return parts.join(' · ')
+})
+
+/** 开场简报：进入管家页（组件挂载即 tab 激活）时拉取，后端按用户+日期当天缓存 */
+async function loadBriefing() {
+  briefingLoading.value = true
+  briefingFailed.value = false
+  try {
+    briefing.value = await getBriefing()
+  } catch {
+    briefing.value = null
+    briefingFailed.value = true
+  } finally {
+    briefingLoading.value = false
+    scrollToBottom()
+  }
 }
 
 async function ensureSession() {
@@ -122,8 +190,19 @@ async function newChat() {
 async function send() {
   const q = question.value.trim()
   if (!q || loading.value || !currentId.value) return
-  messages.value.push({ role: 'user', content: q })
   question.value = ''
+  await doSend(q)
+}
+
+/** 简报快捷指令：点击即作为用户消息发送 */
+function quickSend(text: string) {
+  if (loading.value || !currentId.value) return
+  doSend(text)
+}
+
+async function doSend(q: string) {
+  if (!q || loading.value || !currentId.value) return
+  messages.value.push({ role: 'user', content: q })
   loading.value = true
   scrollToBottom()
   try {
@@ -166,7 +245,10 @@ function scrollToBottom() {
   })
 }
 
-onMounted(ensureSession)
+onMounted(() => {
+  ensureSession()
+  loadBriefing()
+})
 </script>
 
 <style scoped>
@@ -236,6 +318,55 @@ onMounted(ensureSession)
 .bubble.assistant {
   background: #fff;
   border: 1px solid #e4e7ed;
+}
+
+/* 开场简报卡：管家头像气泡风格，浅品牌底 + 渐变描边 */
+.briefing-card {
+  max-width: 86%;
+  padding: 14px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(#f5f7ff, #f5f7ff) padding-box,
+    var(--brand-gradient) border-box;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);
+}
+
+.briefing-greeting {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.briefing-data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #606266;
+}
+
+.briefing-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.quick-chip {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--brand-primary);
+  background: #fff;
+  border: 1px solid var(--brand-light-9);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.quick-chip:hover {
+  background: var(--brand-light-9);
+  border-color: var(--brand-primary);
 }
 
 .tools {

@@ -32,6 +32,15 @@ PATROL_SYSTEM = (
 
 PATROL_INSTRUCTION = "请开始今日巡检。"
 
+GREETING_SYSTEM = (
+    "你是用户的生活管家，正在生成用户每天首次进入管家页面时的开场简报问候语。"
+    "请根据今日数据 facts 生成 2-3 句中文开场白：一句问候 + 指出数据中值得注意的一点"
+    "（如待办较多、健康未打卡、已有日程安排；某类数据为空或缺失时自然带过，不要提及），"
+    "最后一句询问用户需要什么帮助。"
+    "严格要求：所有数字必须与 facts 完全一致，禁止编造 facts 之外的数字；"
+    "语气亲切自然，控制在100字以内，直接输出文案，不要使用Markdown。"
+)
+
 
 def weekly_report(facts: str) -> str:
     """根据主后端汇总的健康事实生成本周健康周报"""
@@ -43,6 +52,16 @@ def weekly_report(facts: str) -> str:
     ]
     from app.core import llm
     return llm.chat(messages, temperature=0.4)
+
+
+def greeting(facts: dict) -> str:
+    """开场简报问候语：直接调 LLM 生成（不走 Agent 工具调用），保证 2-3 秒内返回"""
+    messages = [
+        {"role": "system", "content": GREETING_SYSTEM},
+        {"role": "user", "content": json.dumps(facts, ensure_ascii=False)},
+    ]
+    from app.core import llm
+    return llm.chat(messages, temperature=0.6).strip()
 
 
 def _get_llm() -> ChatOpenAI:
