@@ -439,4 +439,23 @@ onMounted(() => {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* 窄屏：左右分栏改为上下堆叠 */
+@media (max-width: 992px) {
+  .ai-center {
+    flex-direction: column;
+    height: auto;
+  }
+  .side-col {
+    width: 100%;
+  }
+  .chat-card {
+    width: 100%;
+  }
+  /* 小屏放宽聊天区固定高度，改为最小高度随内容撑开 */
+  .chat-box {
+    min-height: 360px;
+    max-height: none;
+  }
+}
 </style>

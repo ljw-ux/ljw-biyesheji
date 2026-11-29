@@ -1,12 +1,13 @@
 <template>
   <el-container class="layout">
-    <el-aside width="220px" class="aside">
-      <div class="logo">
+    <el-aside :width="isCollapse ? '64px' : '220px'" class="aside">
+      <div class="logo" :class="{ mini: isCollapse }">
         <span class="logo-badge">生</span>
-        <span>生活管理系统</span>
+        <span v-show="!isCollapse">生活管理系统</span>
       </div>
       <el-menu :default-active="$route.path" router text-color="#c7cbf5"
-        active-text-color="#ffffff" class="side-menu">
+        active-text-color="#ffffff" class="side-menu"
+        :collapse="isCollapse" :collapse-transition="false">
         <el-menu-item v-for="m in menus" :key="m.path" :index="m.path">
           <el-icon><component :is="m.icon" /></el-icon>
           <span>{{ m.title }}</span>
@@ -15,6 +16,8 @@
     </el-aside>
     <el-container>
       <el-header class="header">
+        <!-- 侧边栏折叠/展开按钮 -->
+        <el-button :icon="isCollapse ? Expand : Fold" circle text @click="toggleSidebar" class="fold-btn" />
         <span class="page-title">{{ $route.meta.title }}</span>
         <div class="header-right">
           <el-badge :value="notifStore.unread" :hidden="notifStore.unread === 0" :max="99">
@@ -71,7 +74,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bell, User, ArrowDown } from '@element-plus/icons-vue'
+import { Bell, User, ArrowDown, Expand, Fold } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { useNotificationStore } from '../stores/notification'
 
@@ -80,6 +83,13 @@ const router = useRouter()
 const userStore = useUserStore()
 const notifStore = useNotificationStore()
 const drawerVisible = ref(false)
+
+// 侧边栏折叠状态（持久化到本地存储）
+const isCollapse = ref(localStorage.getItem('sidebar-collapsed') === '1')
+function toggleSidebar() {
+  isCollapse.value = !isCollapse.value
+  localStorage.setItem('sidebar-collapsed', isCollapse.value ? '1' : '0')
+}
 
 // 从路由表读取菜单（取当前布局下的子路由）
 const menus = computed(() =>
@@ -118,6 +128,7 @@ function onCommand(cmd: string) {
   background: var(--aside-gradient);
   display: flex;
   flex-direction: column;
+  transition: width 0.2s;
 }
 .logo {
   height: 64px;
@@ -130,6 +141,11 @@ function onCommand(cmd: string) {
   font-weight: bold;
   letter-spacing: 1px;
   flex-shrink: 0;
+}
+/* 折叠态 logo 只显示徽章并居中 */
+.logo.mini {
+  justify-content: center;
+  padding: 0;
 }
 .logo-badge {
   width: 30px;
@@ -163,6 +179,11 @@ function onCommand(cmd: string) {
   background-color: transparent;
   font-weight: 600;
 }
+/* 折叠态下菜单项收窄居中，避免图标偏移 */
+.side-menu.el-menu--collapse :deep(.el-menu-item) {
+  margin: 4px 6px;
+  width: auto;
+}
 .header {
   display: flex;
   align-items: center;
@@ -178,6 +199,10 @@ function onCommand(cmd: string) {
 .page-title {
   font-size: 16px;
   font-weight: 600;
+}
+/* 侧边栏折叠按钮与标题间距 */
+.fold-btn {
+  margin-right: 4px;
 }
 .user-info {
   display: flex;

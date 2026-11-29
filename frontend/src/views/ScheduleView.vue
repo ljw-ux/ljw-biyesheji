@@ -6,7 +6,7 @@
     </div>
     <el-row :gutter="16">
       <!-- 月历视图 -->
-      <el-col :span="14">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header>
             <div class="card-head">
@@ -29,7 +29,7 @@
       </el-col>
 
       <!-- 当日日程 + 待办 -->
-      <el-col :span="10">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header>
             <div class="card-head">

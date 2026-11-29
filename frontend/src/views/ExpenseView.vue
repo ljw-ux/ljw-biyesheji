@@ -6,19 +6,19 @@
     </div>
     <!-- 概览卡 -->
     <el-row :gutter="16">
-      <el-col :span="8">
+      <el-col :xs="24" :sm="8">
         <el-card shadow="never" class="summary-card">
           <div class="sum-label">本月收入</div>
           <div class="sum-value income">+{{ summary.income }}</div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="8">
         <el-card shadow="never" class="summary-card">
           <div class="sum-label">本月支出</div>
           <div class="sum-value expense">-{{ summary.expense }}</div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="8">
         <el-card shadow="never" class="summary-card">
           <div class="sum-label">
             预算剩余（总预算 {{ summary.totalBudget }}）
@@ -33,7 +33,7 @@
 
     <el-row :gutter="16" style="margin-top: 16px">
       <!-- 记一笔 -->
-      <el-col :span="8">
+      <el-col :xs="24" :sm="8">
         <el-card shadow="never">
           <template #header><b>记一笔</b></template>
           <el-form label-width="60px">
@@ -67,7 +67,7 @@
       </el-col>
 
       <!-- 分类管理 -->
-      <el-col :span="8">
+      <el-col :xs="24" :sm="8">
         <el-card shadow="never">
           <template #header><b>分类管理</b></template>
           <div class="cat-tags">
@@ -82,7 +82,7 @@
       </el-col>
 
       <!-- 分类预算概览 -->
-      <el-col :span="8">
+      <el-col :xs="24" :sm="8">
         <el-card shadow="never">
           <template #header><b>分类预算执行</b></template>
           <el-empty v-if="summary.categories.length === 0" description="暂无分类支出" :image-size="50" />

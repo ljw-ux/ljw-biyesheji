@@ -6,7 +6,7 @@
     </div>
     <el-row :gutter="16">
       <!-- 左侧：列表与检索 -->
-      <el-col :span="8">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header>
             <div class="card-head">
@@ -28,7 +28,7 @@
       </el-col>
 
       <!-- 右侧：查看 / 编辑 -->
-      <el-col :span="16">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never" class="editor-card">
           <template #header>
             <div class="card-head">

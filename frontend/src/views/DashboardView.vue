@@ -8,7 +8,7 @@
 
     <!-- 概览卡 -->
     <el-row :gutter="16">
-      <el-col :span="6" v-for="card in cards" :key="card.label">
+      <el-col :xs="12" :md="6" v-for="card in cards" :key="card.label">
         <el-card shadow="never" class="summary-card" @click="router.push(card.to)">
           <div class="sum-label">{{ card.label }}</div>
           <div class="sum-value">{{ card.value }}</div>
@@ -19,7 +19,7 @@
 
     <el-row :gutter="16" style="margin-top: 16px">
       <!-- 快捷入口 -->
-      <el-col :span="10">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never" class="block-card">
           <template #header><b>快捷入口</b></template>
           <div class="quick-grid">
@@ -32,7 +32,7 @@
       </el-col>
 
       <!-- 最近通知 -->
-      <el-col :span="14">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never" class="block-card">
           <template #header>
             <div class="card-head">

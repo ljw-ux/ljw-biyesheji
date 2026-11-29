@@ -18,7 +18,7 @@
 
     <!-- 总览卡 -->
     <el-row :gutter="16" style="margin-top: 16px">
-      <el-col :span="4" v-for="card in overviewCards" :key="card.label">
+      <el-col :xs="12" :md="4" v-for="card in overviewCards" :key="card.label">
         <el-card shadow="never" class="summary-card">
           <div class="sum-label">{{ card.label }}</div>
           <div class="sum-value" :class="card.color">{{ card.value }}</div>
@@ -28,25 +28,25 @@
 
     <!-- 图表 2x2 -->
     <el-row :gutter="16" style="margin-top: 16px">
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>消费分类占比</b></template>
           <div ref="pieRef" class="chart-box" />
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>月度收支趋势（近 6 个月）</b></template>
           <div ref="trendRef" class="chart-box" />
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>日程时段分布</b></template>
           <div ref="slotRef" class="chart-box" />
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>健康打卡完成率（近 6 个月）</b></template>
           <div ref="rateRef" class="chart-box" />

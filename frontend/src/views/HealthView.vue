@@ -6,7 +6,7 @@
     </div>
     <el-row :gutter="16">
       <!-- 今日打卡 -->
-      <el-col :span="10">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header>
             <div class="card-head">
@@ -39,7 +39,7 @@
       </el-col>
 
       <!-- 打卡日历热力 -->
-      <el-col :span="14">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>打卡日历（{{ calendarMonth }}）</b></template>
           <div class="heatmap-head">

@@ -6,7 +6,7 @@
     </div>
     <el-row :gutter="16">
       <!-- 个人资料 -->
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>个人资料</b></template>
           <el-form label-width="70px">
@@ -51,7 +51,7 @@
       </el-col>
 
       <!-- AI 隐私授权 -->
-      <el-col :span="12">
+      <el-col :xs="24" :lg="12">
         <el-card shadow="never">
           <template #header><b>AI 数据授权</b><span class="tip">控制生活管家可读取的数据类型</span></template>
           <div class="switch-row">
@@ -97,19 +97,19 @@
     <el-card shadow="never" style="margin-top: 16px">
       <template #header><b>管家主动服务</b></template>
       <el-row :gutter="24">
-        <el-col :span="8">
+        <el-col :xs="24" :sm="8">
           <div class="switch-row">
             <span>启用每日主动巡检</span>
             <el-switch v-model="settings.butler!.daily_enabled!" />
           </div>
         </el-col>
-        <el-col :span="8">
+        <el-col :xs="24" :sm="8">
           <div class="switch-row">
             <span>巡检时间</span>
             <el-time-select v-model="settings.butler!.daily_time" start="07:00" end="23:00" step="00:30" size="small" />
           </div>
         </el-col>
-        <el-col :span="8">
+        <el-col :xs="24" :sm="8">
           <div class="switch-row">
             <span>AI 润色提醒文案</span>
             <el-switch v-model="settings.butler!.ai_polish!" />
