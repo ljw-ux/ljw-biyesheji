@@ -5,7 +5,9 @@ import com.ljw.life.common.JwtUtil;
 import com.ljw.life.dto.LoginRequest;
 import com.ljw.life.dto.RegisterRequest;
 import com.ljw.life.dto.UserVO;
+import com.ljw.life.entity.ExpenseCategory;
 import com.ljw.life.entity.User;
+import com.ljw.life.mapper.ExpenseCategoryMapper;
 import com.ljw.life.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,13 +25,19 @@ public class UserService {
     private final UserMapper userMapper;
     private final JwtUtil jwtUtil;
     private final StringRedisTemplate redisTemplate;
+    private final ExpenseCategoryMapper categoryMapper;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public UserService(UserMapper userMapper, JwtUtil jwtUtil, StringRedisTemplate redisTemplate) {
+    public UserService(UserMapper userMapper, JwtUtil jwtUtil, StringRedisTemplate redisTemplate,
+                       ExpenseCategoryMapper categoryMapper) {
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
         this.redisTemplate = redisTemplate;
+        this.categoryMapper = categoryMapper;
     }
+
+    /** 新用户默认收支分类 */
+    private static final String[] DEFAULT_CATEGORIES = {"餐饮", "交通", "购物", "娱乐", "居住", "医疗", "其他"};
 
     public void register(RegisterRequest req) {
         if (userMapper.findByUsername(req.getUsername()) != null) {
@@ -40,6 +48,18 @@ public class UserService {
         user.setPasswordHash(encoder.encode(req.getPassword()));
         user.setNickname(req.getNickname() == null ? req.getUsername() : req.getNickname());
         userMapper.insert(user);
+        initDefaultCategories(user.getId());
+    }
+
+    /** 注册成功后初始化默认收支分类 */
+    private void initDefaultCategories(Long userId) {
+        for (int i = 0; i < DEFAULT_CATEGORIES.length; i++) {
+            ExpenseCategory c = new ExpenseCategory();
+            c.setUserId(userId);
+            c.setName(DEFAULT_CATEGORIES[i]);
+            c.setSort(i + 1);
+            categoryMapper.insert(c);
+        }
     }
 
     public Map<String, Object> login(LoginRequest req) {
