@@ -1,6 +1,7 @@
 <template>
   <div class="butler-wrap">
     <div class="butler-toolbar">
+      <el-button size="small" type="warning" plain :loading="patrolling" @click="runPatrol">立即巡检</el-button>
       <el-button size="small" @click="openDynamics">管家动态</el-button>
       <el-button size="small" @click="openReports">健康周报</el-button>
     </div>
@@ -102,6 +103,7 @@ import { ElMessage } from 'element-plus'
 import { confirmBox } from '../utils/confirm'
 import {
   chat, createSession, deleteSession, getBriefing, listDynamics, listMessages, listSessions, listReports,
+  patrolNow,
   type ButlerBriefing, type ButlerMessage, type ButlerSession, type ToolTraceItem, type WeeklyReport,
 } from '../api/butler'
 
@@ -121,6 +123,27 @@ const QUICK_COMMANDS = ['帮我建个提醒', '记一笔消费', '今天有什�
 const briefing = ref<ButlerBriefing | null>(null)
 const briefingLoading = ref(false)
 const briefingFailed = ref(false)
+const patrolling = ref(false)
+
+/** 手动触发一次管家巡检：生成今日提示 → 推送通知 → 打开动态抽屉查看 */
+async function runPatrol() {
+  if (patrolling.value) return
+  patrolling.value = true
+  try {
+    await patrolNow()
+    ElMessage.success('巡检完成，今日提示已生成并推送')
+    try {
+      dynamics.value = await listDynamics()
+      dynVisible.value = true
+    } catch {
+      /* 动态拉取失败不影响成功提示 */
+    }
+  } catch {
+    /* request 层已提示错误 */
+  } finally {
+    patrolling.value = false
+  }
+}
 
 const TOOL_NAMES: Record<string, string> = {
   query_expense: '查询消费',

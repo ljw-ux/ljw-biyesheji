@@ -70,6 +70,12 @@ public class ButlerController {
     }
 
     // ---------- 动态与周报 ----------
+    /** 用户手动触发一次每日巡检（不等定时任务） */
+    @PostMapping("/patrol")
+    public Result<String> patrolNow(@RequestAttribute("userId") Long userId) {
+        return Result.ok(butlerService.patrol(userId));
+    }
+
     @GetMapping("/dynamics")
     public Result<List<Map<String, Object>>> dynamics(@RequestAttribute("userId") Long userId) {
         return Result.ok(butlerService.dynamics(userId));

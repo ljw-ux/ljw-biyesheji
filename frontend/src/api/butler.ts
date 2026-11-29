@@ -73,6 +73,11 @@ export function listDynamics() {
   return request.get<never, ButlerMessage[]>('/butler/dynamics')
 }
 
+/** 手动触发一次管家巡检，返回生成的提示文本 */
+export function patrolNow() {
+  return request.post<never, string>('/butler/patrol')
+}
+
 export function listReports() {
   return request.get<never, WeeklyReport[]>('/butler/reports')
 }
