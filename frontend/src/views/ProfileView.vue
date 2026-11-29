@@ -2,7 +2,7 @@
   <div class="profile-page">
     <div class="page-banner">
       <h2>个人设置</h2>
-      <p>资料维护 · AI 数据授权 · 管家服务配置 · 定时提醒 · 健康阈值</p>
+      <p>资料维护 · 修改密码 · AI 数据授权 · 管家服务配置 · 定时提醒 · 健康阈值</p>
     </div>
     <el-row :gutter="16">
       <!-- 个人资料 -->
@@ -25,6 +25,26 @@
             </el-form-item>
             <el-form-item>
               <el-button type="primary" :loading="saving" @click="saveProfile">保存资料</el-button>
+            </el-form-item>
+          </el-form>
+        </el-card>
+
+        <!-- 修改密码 -->
+        <el-card shadow="never" style="margin-top: 16px">
+          <template #header><b>修改密码</b></template>
+          <el-form label-width="90px">
+            <el-form-item label="原密码">
+              <el-input v-model="pwdForm.oldPassword" type="password" show-password placeholder="请输入原密码" />
+            </el-form-item>
+            <el-form-item label="新密码">
+              <el-input v-model="pwdForm.newPassword" type="password" show-password placeholder="6-20 位" />
+            </el-form-item>
+            <el-form-item label="确认新密码">
+              <el-input v-model="pwdForm.confirmPassword" type="password" show-password
+                placeholder="请再次输入新密码" @keyup.enter="onChangePassword" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="pwdSaving" @click="onChangePassword">修改密码</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -134,6 +154,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { AlarmClock } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
+import { changePassword } from '../api/auth'
 import { getSettings, saveSettings as saveUserSettings, updateProfile, type UserSettings } from '../api/settings'
 import { uploadFile } from '../api/file'
 import { listRules, createRule, updateRule, deleteRule, type ReminderRule } from '../api/reminder'
@@ -195,6 +216,39 @@ async function saveSettingsFn() {
 }
 
 const saveSettings = saveSettingsFn
+
+// ---------- 修改密码 ----------
+const pwdForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+const pwdSaving = ref(false)
+
+async function onChangePassword() {
+  if (!pwdForm.oldPassword || !pwdForm.newPassword || !pwdForm.confirmPassword) {
+    ElMessage.warning('请填写完整密码信息')
+    return
+  }
+  if (pwdForm.newPassword.length < 6 || pwdForm.newPassword.length > 20) {
+    ElMessage.warning('新密码长度需为 6-20 位')
+    return
+  }
+  if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  if (pwdForm.newPassword === pwdForm.oldPassword) {
+    ElMessage.warning('新密码不能与原密码相同')
+    return
+  }
+  pwdSaving.value = true
+  try {
+    await changePassword({ oldPassword: pwdForm.oldPassword, newPassword: pwdForm.newPassword })
+    ElMessage.success('密码修改成功，下次登录请使用新密码')
+    pwdForm.oldPassword = ''
+    pwdForm.newPassword = ''
+    pwdForm.confirmPassword = ''
+  } finally {
+    pwdSaving.value = false
+  }
+}
 
 // ---------- 定时提醒规则 ----------
 const rules = ref<ReminderRule[]>([])

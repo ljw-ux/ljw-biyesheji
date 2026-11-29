@@ -64,4 +64,22 @@ public class UserService {
         }
         return UserVO.from(user);
     }
+
+    /** 修改密码：校验旧密码，新密码 6-20 位 */
+    public void changePassword(Long userId, String oldPassword, String newPassword) {
+        User user = userMapper.findById(userId);
+        if (user == null) {
+            throw new BizException("用户不存在");
+        }
+        if (oldPassword == null || oldPassword.isBlank() || !encoder.matches(oldPassword, user.getPasswordHash())) {
+            throw new BizException("原密码错误");
+        }
+        if (newPassword == null || newPassword.length() < 6 || newPassword.length() > 20) {
+            throw new BizException("新密码长度需为 6-20 位");
+        }
+        if (encoder.matches(newPassword, user.getPasswordHash())) {
+            throw new BizException("新密码不能与原密码相同");
+        }
+        userMapper.updatePassword(userId, encoder.encode(newPassword));
+    }
 }

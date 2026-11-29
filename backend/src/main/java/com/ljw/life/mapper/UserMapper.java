@@ -32,6 +32,9 @@ public interface UserMapper {
     @Update("UPDATE `user` SET avatar = #{avatar} WHERE id = #{id}")
     int updateAvatar(@Param("id") Long id, @Param("avatar") String avatar);
 
+    @Update("UPDATE `user` SET password_hash = #{passwordHash} WHERE id = #{id}")
+    int updatePassword(@Param("id") Long id, @Param("passwordHash") String passwordHash);
+
     @Update("UPDATE `user` SET privacy_settings = #{privacySettings} WHERE id = #{id}")
     int updatePrivacySettings(@Param("id") Long id, @Param("privacySettings") String privacySettings);
 }

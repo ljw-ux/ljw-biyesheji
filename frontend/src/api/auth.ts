@@ -19,3 +19,7 @@ export function register(data: { username: string; password: string; nickname?: 
 export function getUserInfo() {
   return request.get<never, UserInfo>('/auth/me')
 }
+
+export function changePassword(data: { oldPassword: string; newPassword: string }) {
+  return request.put<never, void>('/auth/password', data)
+}
