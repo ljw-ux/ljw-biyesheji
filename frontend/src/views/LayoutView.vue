@@ -59,6 +59,11 @@
         <div class="notify-content">{{ n.content }}</div>
         <div class="notify-time">{{ n.createdAt?.replace('T', ' ').slice(0, 19) }}</div>
       </div>
+      <div v-if="notifStore.list.length > 0" class="notify-more">
+        <el-button v-if="notifStore.hasMore" size="small" text type="primary"
+          :loading="notifStore.loadingMore" @click="notifStore.loadMore()">加载更多</el-button>
+        <span v-else class="notify-end">— 没有更多了 —</span>
+      </div>
     </el-drawer>
   </el-container>
 </template>
@@ -220,5 +225,13 @@ function onCommand(cmd: string) {
   font-size: 12px;
   color: #909399;
   margin-top: 4px;
+}
+.notify-more {
+  text-align: center;
+  padding: 4px 0 8px;
+}
+.notify-end {
+  font-size: 12px;
+  color: #c0c4cc;
 }
 </style>

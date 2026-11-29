@@ -22,6 +22,9 @@ public interface NotificationMapper {
     @Select("SELECT COUNT(*) FROM notification WHERE user_id = #{userId} AND is_read = 0")
     int countUnread(Long userId);
 
+    @Select("SELECT COUNT(*) FROM notification WHERE user_id = #{userId}")
+    int countByUser(Long userId);
+
     @Update("UPDATE notification SET is_read = 1 WHERE id = #{id} AND user_id = #{userId}")
     int markRead(Long id, Long userId);
 

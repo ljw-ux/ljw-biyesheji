@@ -52,6 +52,7 @@ public class NotificationService {
         Map<String, Object> data = new HashMap<>();
         data.put("list", list);
         data.put("unread", notificationMapper.countUnread(userId));
+        data.put("hasMore", Math.max(page, 1) * 20L < notificationMapper.countByUser(userId));
         return data;
     }
 

@@ -12,7 +12,7 @@ export interface NotificationItem {
 }
 
 export function listNotifications(page = 1) {
-  return request.get<never, { list: NotificationItem[]; unread: number }>('/notifications', { params: { page } })
+  return request.get<never, { list: NotificationItem[]; unread: number; hasMore?: boolean }>('/notifications', { params: { page } })
 }
 
 export function unreadCount() {
