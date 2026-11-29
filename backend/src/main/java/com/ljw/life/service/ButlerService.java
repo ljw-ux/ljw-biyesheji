@@ -192,6 +192,8 @@ public class ButlerService {
         // 聚合当日事实（AI 数据授权 ai_read 关闭的类型不出现在 facts，置 null）
         Map<String, Boolean> aiRead = aiReadAllowed(userId);
         Map<String, Object> data = new LinkedHashMap<>();
+        // 传入当前时间供 AI 判断问候时段，避免凭空猜测
+        data.put("currentTime", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
         data.put("schedule", aiRead.get("schedule") ? buildScheduleFact(userId) : null);
         data.put("todo", buildTodoFact(userId));
         data.put("expense", aiRead.get("expense") ? buildExpenseFact(userId) : null);
