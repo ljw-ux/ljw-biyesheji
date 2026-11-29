@@ -97,7 +97,10 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { checkIn, getToday, listMonth, listRecent, type HealthRecord } from '../api/health'
 
-const today = new Date().toISOString().slice(0, 10)
+// 本地时区"今天"（不能用 toISOString，UTC 会导致凌晨 0-8 点记到昨天）
+const now = new Date()
+const pad = (x: number) => String(x).padStart(2, '0')
+const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 const currentMonth = today.slice(0, 7)
 const calendarMonth = ref(currentMonth)
 

@@ -39,15 +39,31 @@ public class ScheduleReminderTask {
         List<Schedule> due = scheduleMapper.scanDueReminders(now);
         for (Schedule s : due) {
             String key = "sched:remind:" + s.getId();
-            Boolean first = redisTemplate.opsForValue().setIfAbsent(key, "1", Duration.ofHours(25));
+            Boolean first;
+            try {
+                first = redisTemplate.opsForValue().setIfAbsent(key, "1", Duration.ofHours(25));
+            } catch (Exception e) {
+                log.error("schedule reminder redis setnx failed id={}", s.getId(), e);
+                continue;
+            }
             if (!Boolean.TRUE.equals(first)) {
                 continue;
             }
-            String time = s.getStartTime().format(DateTimeFormatter.ofPattern("HH:mm"));
-            notificationService.push(s.getUserId(), "schedule_due",
-                    "日程提醒",
-                    "「" + s.getTitle() + "」将于 " + time + " 开始，请提前做好准备",
-                    "system");
+            try {
+                String time = s.getStartTime().format(DateTimeFormatter.ofPattern("HH:mm"));
+                notificationService.push(s.getUserId(), "schedule_due",
+                        "日程提醒",
+                        "「" + s.getTitle() + "」将于 " + time + " 开始，请提前做好准备",
+                        "system");
+            } catch (Exception e) {
+                // 单条推送失败不中断本轮扫描，并清除去重键以便下一分钟重试
+                log.error("schedule reminder push failed id={}", s.getId(), e);
+                try {
+                    redisTemplate.delete(key);
+                } catch (Exception ex) {
+                    log.error("schedule reminder dedup key cleanup failed id={}", s.getId(), ex);
+                }
+            }
         }
         if (!due.isEmpty()) {
             log.info("schedule reminder scanned {} due", due.size());

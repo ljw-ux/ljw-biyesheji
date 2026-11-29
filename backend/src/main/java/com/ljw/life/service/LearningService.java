@@ -107,8 +107,8 @@ public class LearningService {
         try {
             resp = aiClient.ragChat(userId, question, history);
         } catch (BizException e) {
-            // 失败时撤回已落库的用户消息，保证会话状态一致
-            messageMapper.deleteBySession(sessionId);
+            // 失败时仅撤回刚插入的用户消息，不影响历史对话
+            messageMapper.deleteById(userMsg.getId(), sessionId);
             throw e;
         }
 

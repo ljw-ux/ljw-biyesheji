@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -39,6 +40,7 @@ public class UserService {
     /** 新用户默认收支分类 */
     private static final String[] DEFAULT_CATEGORIES = {"餐饮", "交通", "购物", "娱乐", "居住", "医疗", "其他"};
 
+    @Transactional
     public void register(RegisterRequest req) {
         if (userMapper.findByUsername(req.getUsername()) != null) {
             throw new BizException("用户名已存在");
@@ -68,9 +70,10 @@ public class UserService {
             throw new BizException("用户名或密码错误");
         }
         String token = jwtUtil.generate(user.getId(), user.getUsername());
-        // 会话缓存：token -> userId，72 小时
+        // 会话缓存：token -> userId，72 小时；同时维护用户会话集合供改密吊销
         redisTemplate.opsForValue().set("login:token:" + token,
                 String.valueOf(user.getId()), Duration.ofHours(72));
+        redisTemplate.opsForSet().add("user:tokens:" + user.getId(), token);
         Map<String, Object> data = new HashMap<>();
         data.put("token", token);
         data.put("user", UserVO.from(user));
@@ -101,5 +104,18 @@ public class UserService {
             throw new BizException("新密码不能与原密码相同");
         }
         userMapper.updatePassword(userId, encoder.encode(newPassword));
+        revokeSessions(userId);
+    }
+
+    /** 吊销该用户全部登录会话：改密码后旧 token 立即失效，需重新登录 */
+    private void revokeSessions(Long userId) {
+        String setKey = "user:tokens:" + userId;
+        java.util.Set<String> tokens = redisTemplate.opsForSet().members(setKey);
+        if (tokens != null) {
+            for (String t : tokens) {
+                redisTemplate.delete("login:token:" + t);
+            }
+        }
+        redisTemplate.delete(setKey);
     }
 }

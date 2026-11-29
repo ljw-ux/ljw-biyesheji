@@ -7,6 +7,8 @@ import { ref } from 'vue'
 let ws: WebSocket | null = null
 let retryTimer: number | null = null
 const connected = ref(false)
+// 连续重连失败计数：超过上限停止重连，避免 token 失效后的无限重连风暴
+let failCount = 0
 
 export function connectWs(token: string, onNotify: (msg: any) => void) {
   closeWs()
@@ -16,6 +18,7 @@ export function connectWs(token: string, onNotify: (msg: any) => void) {
 
   ws.onopen = () => {
     connected.value = true
+    failCount = 0
   }
   ws.onmessage = (e) => {
     try {
@@ -37,9 +40,12 @@ export function connectWs(token: string, onNotify: (msg: any) => void) {
   }
   ws.onclose = () => {
     connected.value = false
-    // 断线重连：5 秒后
     if (retryTimer) window.clearTimeout(retryTimer)
-    retryTimer = window.setTimeout(() => connectWs(token, onNotify), 5000)
+    // 已登出（本地无 token）或连续失败 5 次则停止重连；重连时取最新 token
+    const latest = localStorage.getItem('token')
+    if (!latest || failCount >= 5) return
+    failCount++
+    retryTimer = window.setTimeout(() => connectWs(latest, onNotify), 5000)
   }
   ws.onerror = () => {
     connected.value = false

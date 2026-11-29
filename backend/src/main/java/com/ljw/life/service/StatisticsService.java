@@ -68,11 +68,8 @@ public class StatisticsService {
 
         BigDecimal income = BigDecimal.ZERO;
         BigDecimal expense = BigDecimal.ZERO;
-        for (Map<String, Object> row : statisticsMapper.expenseTrend(userId, start)) {
-            String month = String.valueOf(row.get("month"));
-            if (month.compareTo(MONTH_FMT.format(start)) < 0 || month.compareTo(MONTH_FMT.format(end)) > 0) {
-                continue;
-            }
+        // 按日精确区间聚合，避免边界月整月计入
+        for (Map<String, Object> row : statisticsMapper.expenseRange(userId, start, end.plusDays(1))) {
             BigDecimal total = row.get("total") == null ? BigDecimal.ZERO : new BigDecimal(row.get("total").toString());
             if (((Number) row.get("type")).intValue() == 1) {
                 income = income.add(total);

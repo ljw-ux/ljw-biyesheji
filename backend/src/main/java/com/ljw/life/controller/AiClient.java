@@ -48,6 +48,9 @@ public class AiClient {
         // 本地服务间通信强制 HTTP/1.1：JDK HttpClient 默认尝试 h2c 升级，
         // uvicorn(h11) 不支持该升级会丢弃请求体导致 422
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        // AI 生成（Agent 多轮/文档解析）可能较慢，读超时放宽到 120s，防止服务挂起拖死请求线程
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(120000);
         this.restClient = RestClient.builder()
                 .requestFactory(factory)
                 .baseUrl(baseUrl)

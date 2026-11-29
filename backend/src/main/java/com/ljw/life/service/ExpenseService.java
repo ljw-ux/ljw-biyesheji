@@ -72,6 +72,10 @@ public class ExpenseService {
         if (r.getRecordDate() == null) {
             r.setRecordDate(LocalDate.now());
         }
+        // 校验分类归属，防止把记录挂到他人分类
+        if (r.getCategoryId() != null && categoryMapper.findById(r.getCategoryId(), userId) == null) {
+            throw new BizException("分类不存在");
+        }
         recordMapper.insert(r);
         return recordMapper.findById(r.getId(), userId);
     }

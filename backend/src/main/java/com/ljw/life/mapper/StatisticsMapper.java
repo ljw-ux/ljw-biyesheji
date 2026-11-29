@@ -20,6 +20,12 @@ public interface StatisticsMapper {
             "GROUP BY month, type ORDER BY month")
     List<Map<String, Object>> expenseTrend(Long userId, LocalDate start);
 
+    /** 区间收支汇总：[{type, total}]（按日精确区间，避免边界月整月计入） */
+    @Select("SELECT type, SUM(amount) AS total FROM expense_record " +
+            "WHERE user_id = #{userId} AND record_date >= #{start} AND record_date < #{end} " +
+            "GROUP BY type")
+    List<Map<String, Object>> expenseRange(Long userId, LocalDate start, LocalDate end);
+
     /** 区间消费分类占比（含分类名） */
     @Select("SELECT IFNULL(c.name, '未分类') AS name, SUM(r.amount) AS total " +
             "FROM expense_record r LEFT JOIN expense_category c ON r.category_id = c.id " +

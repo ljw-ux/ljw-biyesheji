@@ -130,9 +130,11 @@ async function selectSession(id: number) {
   if (currentId.value === id && messages.value.length > 0) return
   currentId.value = id
   try {
-    messages.value = await listMessages(id)
+    const msgs = await listMessages(id)
+    // 请求期间已切换到其他会话则丢弃本次响应，避免消息串会话
+    if (currentId.value === id) messages.value = msgs
   } catch {
-    messages.value = []
+    if (currentId.value === id) messages.value = []
   }
   scrollToBottom()
 }
@@ -160,18 +162,23 @@ async function removeSession(id: number) {
 async function send() {
   const q = question.value.trim()
   if (!q || loading.value || !currentId.value) return
+  const sessionId = currentId.value
   messages.value.push({ role: 'user', content: q })
   question.value = ''
   loading.value = true
   scrollToBottom()
   try {
-    const res = await chat(currentId.value, q)
+    const res = await chat(sessionId, q)
+    // 请求期间已切换会话则丢弃回答，避免消息串会话
+    if (currentId.value !== sessionId) return
     messages.value.push({ role: 'assistant', content: res.answer, citations: res.sources || [] })
     // 首轮提问后刷新会话标题
-    const s = sessions.value.find(x => x.id === currentId.value)
+    const s = sessions.value.find(x => x.id === sessionId)
     if (s && s.title === '新会话') loadSessions()
   } catch {
-    messages.value.push({ role: 'assistant', content: '抱歉，本次回答失败，请稍后重试。' })
+    if (currentId.value === sessionId) {
+      messages.value.push({ role: 'assistant', content: '抱歉，本次回答失败，请稍后重试。' })
+    }
   } finally {
     loading.value = false
     scrollToBottom()

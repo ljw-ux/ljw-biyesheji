@@ -31,4 +31,7 @@ public interface ChatMessageMapper {
 
     @Delete("DELETE FROM chat_message WHERE session_id = #{sessionId}")
     int deleteBySession(@Param("sessionId") Long sessionId);
+
+    @Delete("DELETE FROM chat_message WHERE id = #{id} AND session_id = #{sessionId}")
+    int deleteById(@Param("id") Long id, @Param("sessionId") Long sessionId);
 }

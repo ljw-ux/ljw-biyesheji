@@ -79,16 +79,12 @@ def polish(req: PolishRequest, x_service_token: str | None = Header(default=None
 @router.post("/rag/upload")
 async def rag_upload(
     file: UploadFile = File(...),
-    user_id: int = Form(1),
-    doc_id: int | None = Form(None),
+    user_id: int = Form(...),
+    doc_id: int = Form(...),
     x_service_token: str | None = Header(default=None),
 ):
-    """上传学习资料：解析 → 切分 → 向量化 → 入库（doc_id 由主后端 knowledge_document 主键指定）"""
+    """上传学习资料：解析 → 切分 → 向量化 → 入库（user_id / doc_id 必填，由主后端指定）"""
     check_service_token(x_service_token)
-    if doc_id is None:
-        import time
-
-        doc_id = int(time.time())
     data = await file.read()
     text = splitter.parse_file(file.filename, data)
     if not text.strip():
