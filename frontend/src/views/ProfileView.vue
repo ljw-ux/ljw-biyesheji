@@ -2,7 +2,7 @@
   <div class="profile-page">
     <div class="page-banner">
       <h2>个人设置</h2>
-      <p>资料维护 · AI 数据授权 · 管家服务配置 · 健康阈值</p>
+      <p>资料维护 · AI 数据授权 · 管家服务配置 · 定时提醒 · 健康阈值</p>
     </div>
     <el-row :gutter="16">
       <!-- 个人资料 -->
@@ -100,15 +100,43 @@
         <el-button type="primary" :loading="saving" @click="saveSettings">保存全部设置</el-button>
       </div>
     </el-card>
+
+    <!-- 定时提醒规则 -->
+    <el-card shadow="never" style="margin-top: 16px">
+      <template #header>
+        <div class="card-head">
+          <b>定时提醒规则</b><span class="tip">到点后推送到通知中心，也可对生活管家说“每天22点提醒我…”</span>
+        </div>
+      </template>
+      <el-empty v-if="rules.length === 0" description="暂无提醒规则" :image-size="60" />
+      <div v-for="r in rules" :key="r.id" class="rule-row">
+        <el-tag size="small" :type="r.enabled ? 'success' : 'info'">
+          {{ r.enabled ? '启用中' : '已停用' }}
+        </el-tag>
+        <span class="rule-time"><el-icon><AlarmClock /></el-icon>{{ parseTime(r.config) }}</span>
+        <span class="rule-text">{{ parseText(r.config) }}</span>
+        <el-switch :model-value="r.enabled" @change="(v: any) => toggleRule(r, v)" />
+        <el-button size="small" type="danger" link @click="delRule(r)">删除</el-button>
+      </div>
+      <div class="rule-add">
+        <el-time-select v-model="newRule.time" start="00:00" end="23:30" step="00:30" placeholder="提醒时间"
+          size="small" style="width: 130px" />
+        <el-input v-model="newRule.text" placeholder="提醒内容，如：写日记" size="small" maxlength="50"
+          style="width: 240px" @keyup.enter="addRule" />
+        <el-button size="small" type="primary" plain :loading="ruleSaving" @click="addRule">添加规则</el-button>
+      </div>
+    </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { AlarmClock } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { getSettings, saveSettings as saveUserSettings, updateProfile, type UserSettings } from '../api/settings'
 import { uploadFile } from '../api/file'
+import { listRules, createRule, updateRule, deleteRule, type ReminderRule } from '../api/reminder'
 
 const userStore = useUserStore()
 const saving = ref(false)
@@ -167,6 +195,66 @@ async function saveSettingsFn() {
 }
 
 const saveSettings = saveSettingsFn
+
+// ---------- 定时提醒规则 ----------
+const rules = ref<ReminderRule[]>([])
+const ruleSaving = ref(false)
+const newRule = reactive({ time: '', text: '' })
+
+async function loadRules() {
+  // 只展示自定义规则（budget/health 由系统内部使用）
+  rules.value = (await listRules()).filter(r => r.type === 'custom')
+}
+
+function parseTime(config: string) {
+  try {
+    return JSON.parse(config).time || '--'
+  } catch {
+    return '--'
+  }
+}
+
+function parseText(config: string) {
+  try {
+    return JSON.parse(config).text || '(无内容)'
+  } catch {
+    return '(无内容)'
+  }
+}
+
+async function addRule() {
+  if (!newRule.time || !newRule.text.trim()) {
+    ElMessage.warning('请选择时间并填写提醒内容')
+    return
+  }
+  ruleSaving.value = true
+  try {
+    await createRule('custom', { time: newRule.time, text: newRule.text.trim() })
+    ElMessage.success('提醒规则已添加')
+    newRule.time = ''
+    newRule.text = ''
+    await loadRules()
+  } finally {
+    ruleSaving.value = false
+  }
+}
+
+async function toggleRule(r: ReminderRule, enabled: any) {
+  const on = enabled === true
+  await updateRule(r.id, r.type, JSON.parse(r.config), on)
+  r.enabled = on
+  ElMessage.success(on ? '规则已启用' : '规则已停用')
+}
+
+async function delRule(r: ReminderRule) {
+  await ElMessageBox.confirm(`删除「每天 ${parseTime(r.config)} ${parseText(r.config)}」的提醒？`, '删除规则',
+    { type: 'warning' })
+  await deleteRule(r.id)
+  await loadRules()
+  ElMessage.success('规则已删除')
+}
+
+onMounted(loadRules)
 </script>
 
 <style scoped>
@@ -194,5 +282,31 @@ const saveSettings = saveSettingsFn
   margin-top: 12px;
   display: flex;
   justify-content: flex-end;
+}
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px dashed #ebeef5;
+}
+.rule-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--brand-primary);
+  min-width: 70px;
+}
+.rule-text {
+  flex: 1;
+  color: var(--text-regular);
+  font-size: 14px;
+}
+.rule-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
 }
 </style>
