@@ -18,4 +18,19 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // element-plus/echarts/wangeditor 拆分后为独立缓存单元，单库体量超过默认 500KB 阈值属预期
+    chunkSizeWarningLimit: 1100,
+    rollupOptions: {
+      output: {
+        // 大依赖拆分独立 chunk，避免单文件超过 500KB
+        manualChunks: {
+          'element-plus': ['element-plus', '@element-plus/icons-vue'],
+          echarts: ['echarts'],
+          wangeditor: ['@wangeditor/editor', '@wangeditor/editor-for-vue'],
+          vendor: ['vue', 'vue-router', 'pinia', 'axios'],
+        },
+      },
+    },
+  },
 })
