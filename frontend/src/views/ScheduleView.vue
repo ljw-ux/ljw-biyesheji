@@ -61,7 +61,7 @@
         </el-card>
 
         <!-- 待办 -->
-        <el-card shadow="never" style="margin-top: 16px">
+        <el-card shadow="never" class="todo-card">
           <template #header>
             <div class="card-head">
               <b>待办事项</b>
@@ -335,6 +335,76 @@ function priorityType(p: number) {
 </script>
 
 <style scoped>
+/* 视口自适应：banner 固定，两列铺满剩余高度，列表内部滚动，页面级不出现滚动条 */
+.schedule-page {
+  height: calc(100vh - 100px); /* 顶栏 60 + 内容区上下 padding 40 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.schedule-page :deep(.el-row) {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+}
+.schedule-page :deep(.el-col) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 16px;
+}
+.schedule-page :deep(.el-card) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.schedule-page :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none; /* 隐藏内部滚动条，滚轮仍可滚动 */
+}
+.schedule-page :deep(.el-card__body::-webkit-scrollbar) {
+  display: none;
+}
+/* 日历随容器高度伸缩，格子自动分配，不再固定撑高 */
+.schedule-page :deep(.el-calendar) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+.schedule-page :deep(.el-calendar .el-calendar__header) {
+  flex-shrink: 0;
+  padding: 8px 12px;
+}
+.schedule-page :deep(.el-calendar .el-calendar__body) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px 8px;
+}
+.schedule-page :deep(.el-calendar .el-calendar-table) {
+  height: 100%;
+}
+.schedule-page :deep(.el-calendar .el-calendar-table td) {
+  height: auto;
+}
+@media (max-width: 991px) {
+  /* 小屏恢复自然流式布局，允许页面滚动 */
+  .schedule-page {
+    height: auto;
+    overflow: visible;
+  }
+  .schedule-page :deep(.el-row) {
+    flex-wrap: wrap;
+  }
+  .schedule-page :deep(.el-card__body) {
+    overflow: visible;
+  }
+}
 .schedule-page {
   padding: 4px;
 }
@@ -401,6 +471,9 @@ function priorityType(p: number) {
 .sched-ops {
   display: flex;
   flex-shrink: 0;
+}
+.todo-card {
+  flex: 1.1;
 }
 .todo-overview {
   display: flex;
