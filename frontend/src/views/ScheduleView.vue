@@ -35,25 +35,27 @@
               <el-button size="small" @click="openDialog()">新增</el-button>
             </div>
           </template>
-          <el-empty v-if="daySchedules.length === 0" description="当日无日程" :image-size="60" />
-          <div v-for="s in daySchedules" :key="s.id" class="sched-item">
-            <div class="sched-main">
-              <div class="sched-title">
-                <el-tag size="small" :type="statusType(s.status)">{{ statusText(s.status) }}</el-tag>
-                <span :class="{ done: s.status === 2 || s.status === 3 }">{{ s.title }}</span>
+          <el-empty v-if="daySchedules.length === 0" description="当日无日程" :image-size="56" />
+          <div v-else class="day-list">
+            <div v-for="s in daySchedules" :key="s.id" class="sched-item">
+              <div class="sched-main">
+                <div class="sched-title">
+                  <el-tag size="small" :type="statusType(s.status)">{{ statusText(s.status) }}</el-tag>
+                  <span :class="{ done: s.status === 2 || s.status === 3 }">{{ s.title }}</span>
+                </div>
+                <div class="sched-time">
+                  {{ s.startTime?.slice(11, 16) }}{{ s.endTime ? ' - ' + s.endTime.slice(11, 16) : '' }}
+                  <span class="remind">提前 {{ s.remindMinutes }} 分钟提醒</span>
+                </div>
+                <div v-if="s.description" class="sched-desc">{{ s.description }}</div>
               </div>
-              <div class="sched-time">
-                {{ s.startTime?.slice(11, 16) }}{{ s.endTime ? ' - ' + s.endTime.slice(11, 16) : '' }}
-                <span class="remind">提前 {{ s.remindMinutes }} 分钟提醒</span>
+              <div class="sched-ops">
+                <el-button v-if="s.status === 0" size="small" type="primary" link @click="changeStatus(s, 1)">开始</el-button>
+                <el-button v-if="s.status === 1" size="small" type="success" link @click="changeStatus(s, 2)">完成</el-button>
+                <el-button v-if="s.status !== 3 && s.status !== 2" size="small" type="warning" link @click="changeStatus(s, 3)">取消</el-button>
+                <el-button v-if="s.status === 0" size="small" link @click="openDialog(s)">编辑</el-button>
+                <el-button size="small" type="danger" link @click="removeSchedule(s)">删除</el-button>
               </div>
-              <div v-if="s.description" class="sched-desc">{{ s.description }}</div>
-            </div>
-            <div class="sched-ops">
-              <el-button v-if="s.status === 0" size="small" type="primary" link @click="changeStatus(s, 1)">开始</el-button>
-              <el-button v-if="s.status === 1" size="small" type="success" link @click="changeStatus(s, 2)">完成</el-button>
-              <el-button v-if="s.status !== 3 && s.status !== 2" size="small" type="warning" link @click="changeStatus(s, 3)">取消</el-button>
-              <el-button v-if="s.status === 0" size="small" link @click="openDialog(s)">编辑</el-button>
-              <el-button size="small" type="danger" link @click="removeSchedule(s)">删除</el-button>
             </div>
           </div>
         </el-card>
@@ -83,17 +85,19 @@
               </el-radio-group>
             </div>
           </div>
-          <el-empty v-if="todos.length === 0" description="暂无待办" :image-size="50" />
-          <div v-for="t in todos" :key="t.id" class="todo-item">
-            <el-checkbox :model-value="t.status === 1" @change="toggleDone(t)" />
-            <div class="todo-main">
-              <span :class="{ done: t.status === 1 }">{{ t.title }}</span>
-              <span class="todo-meta">
-                <el-tag size="small" :type="priorityType(t.priority)">{{ priorityText(t.priority) }}</el-tag>
-                <span v-if="t.dueDate" class="due">截止 {{ t.dueDate }}</span>
-              </span>
+          <el-empty v-if="todos.length === 0" description="暂无待办" :image-size="40" />
+          <div v-else class="todo-list">
+            <div v-for="t in todos" :key="t.id" class="todo-item">
+              <el-checkbox :model-value="t.status === 1" @change="toggleDone(t)" />
+              <div class="todo-main">
+                <span :class="{ done: t.status === 1 }">{{ t.title }}</span>
+                <span class="todo-meta">
+                  <el-tag size="small" :type="priorityType(t.priority)">{{ priorityText(t.priority) }}</el-tag>
+                  <span v-if="t.dueDate" class="due">截止 {{ t.dueDate }}</span>
+                </span>
+              </div>
+              <el-button size="small" type="danger" link @click="removeTodo(t)">删除</el-button>
             </div>
-            <el-button size="small" type="danger" link @click="removeTodo(t)">删除</el-button>
           </div>
         </el-card>
       </div>
@@ -441,9 +445,33 @@ function priorityType(p: number) {
   max-height: 46%;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: 150px;
 }
 .day-card :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* 空态：紧凑居中，不产生滚动条 */
+.day-card :deep(.el-empty),
+.todo-card :deep(.el-empty) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 0;
+}
+.day-card :deep(.el-empty__description),
+.todo-card :deep(.el-empty__description) {
+  margin-top: 6px;
+}
+.day-list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 .todo-card {
@@ -453,6 +481,20 @@ function priorityType(p: number) {
   flex-direction: column;
 }
 .todo-card :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.todo-overview {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+.todo-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -466,11 +508,18 @@ function priorityType(p: number) {
   padding: 10px 4px;
   border-bottom: 1px solid #f0f0f0;
 }
+.sched-main {
+  flex: 1;
+  min-width: 0;
+}
 .sched-title {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
+}
+.sched-title span {
+  word-break: break-all;
 }
 .sched-title .done {
   text-decoration: line-through;
@@ -520,9 +569,13 @@ function priorityType(p: number) {
 }
 .todo-main {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.todo-main span {
+  word-break: break-all;
 }
 .todo-main .done {
   text-decoration: line-through;
