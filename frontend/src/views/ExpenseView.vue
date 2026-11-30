@@ -48,7 +48,7 @@
     </el-row>
 
     <div class="expense-grid">
-      <!-- 左列：记一笔 + 分类管理 -->
+      <!-- 左列：记一笔（含分类管理） -->
       <div class="left-col">
         <el-card shadow="never" class="quick-card">
           <template #header><b>记一笔</b></template>
@@ -79,18 +79,20 @@
             </el-form-item>
             <el-button type="primary" :loading="saving" class="save-btn" @click="saveRecord">保存记录</el-button>
           </el-form>
-        </el-card>
 
-        <el-card shadow="never" class="cat-card">
-          <template #header><b>分类管理</b></template>
-          <div class="cat-tags">
-            <el-tag v-for="c in categories" :key="c.id" closable style="margin: 0 8px 8px 0"
-              @close="removeCategory(c)">{{ c.name }}</el-tag>
-            <el-input v-model="newCategory" placeholder="新分类名" size="small" maxlength="10"
-              style="width: 110px; margin-right: 8px" @keyup.enter="addCategory" />
-            <el-button size="small" type="primary" plain @click="addCategory">新增</el-button>
+          <!-- 分类管理（并入卡底部） -->
+          <el-divider class="cat-divider" />
+          <div class="cat-section">
+            <div class="cat-title">分类管理</div>
+            <div class="cat-tags">
+              <el-tag v-for="c in categories" :key="c.id" closable style="margin: 0 8px 8px 0"
+                @close="removeCategory(c)">{{ c.name }}</el-tag>
+              <el-input v-model="newCategory" placeholder="新分类名" size="small" maxlength="10"
+                style="width: 110px; margin-right: 8px" @keyup.enter="addCategory" />
+              <el-button size="small" type="primary" plain @click="addCategory">新增</el-button>
+            </div>
+            <div class="cat-tip">分类用于消费归类与分类预算控制</div>
           </div>
-          <div class="cat-tip">分类用于消费归类与分类预算控制</div>
         </el-card>
       </div>
 
@@ -386,17 +388,28 @@ onMounted(loadAll)
   color: #f56c6c;
 }
 
-/* ---- 左列：记一笔（紧凑表单） + 分类管理 ---- */
+/* ---- 左列：记一笔单卡（含分类管理区） ---- */
 .left-col {
   width: 330px;
   flex-shrink: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
 }
 .quick-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.quick-card :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.quick-form {
   flex-shrink: 0;
 }
 .quick-form :deep(.el-form-item) {
@@ -414,16 +427,19 @@ onMounted(loadAll)
 .save-btn {
   width: 100%;
 }
-.cat-card {
-  flex: 1;
-  min-height: 130px;
-  display: flex;
-  flex-direction: column;
+.cat-divider {
+  margin: 6px 0 12px;
+  flex-shrink: 0;
 }
-.cat-card :deep(.el-card__body) {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.cat-section {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+.cat-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #606266;
+  margin-bottom: 10px;
 }
 .cat-tags {
   display: flex;
