@@ -4,33 +4,31 @@
       <h2>日程与待办</h2>
       <p>安排每一天，月历视图 + 待办清单 + 到点提醒</p>
     </div>
-    <el-row :gutter="16">
-      <!-- 月历视图 -->
-      <el-col :xs="24" :lg="12">
-        <el-card shadow="never">
-          <template #header>
-            <div class="card-head">
-              <b>日程月历</b>
-              <el-button type="primary" size="small" @click="openDialog()">新建日程</el-button>
+    <div class="schedule-grid">
+      <!-- 月历视图：格子自适应压缩，整月一屏放完 -->
+      <el-card shadow="never" class="cal-card">
+        <template #header>
+          <div class="card-head">
+            <b>日程月历</b>
+            <el-button type="primary" size="small" @click="openDialog()">新建日程</el-button>
+          </div>
+        </template>
+        <el-calendar v-model="selectedDate">
+          <template #date-cell="{ data }">
+            <div class="cell-day">
+              <span>{{ Number(data.day.split('-')[2]) }}</span>
+              <div class="cell-dots">
+                <span v-for="s in schedulesByDay[data.day] || []" :key="s.id"
+                  class="dot" :class="'st-' + s.status" :title="s.title"></span>
+              </div>
             </div>
           </template>
-          <el-calendar v-model="selectedDate">
-            <template #date-cell="{ data }">
-              <div class="cell-day">
-                <span>{{ Number(data.day.split('-')[2]) }}</span>
-                <div class="cell-dots">
-                  <span v-for="s in schedulesByDay[data.day] || []" :key="s.id"
-                    class="dot" :class="'st-' + s.status" :title="s.title"></span>
-                </div>
-              </div>
-            </template>
-          </el-calendar>
-        </el-card>
-      </el-col>
+        </el-calendar>
+      </el-card>
 
-      <!-- 当日日程 + 待办 -->
-      <el-col :xs="24" :lg="12">
-        <el-card shadow="never">
+      <!-- 当日日程 + 待办：自然填充右列，列表内部滚动 -->
+      <div class="right-col">
+        <el-card shadow="never" class="day-card">
           <template #header>
             <div class="card-head">
               <b>当日日程 · {{ formatDate(selectedDate) }}</b>
@@ -98,8 +96,8 @@
             <el-button size="small" type="danger" link @click="removeTodo(t)">删除</el-button>
           </div>
         </el-card>
-      </el-col>
-    </el-row>
+      </div>
+    </div>
 
     <!-- 日程编辑对话框 -->
     <el-dialog v-model="dialogVisible" :title="editing ? '编辑日程' : '新建日程'" width="480px">
@@ -335,89 +333,80 @@ function priorityType(p: number) {
 </script>
 
 <style scoped>
-/* 视口自适应：banner 固定，两列铺满剩余高度，列表内部滚动，页面级不出现滚动条 */
+/* 页面锁定视口高度：banner 固定 + 模块区占满剩余空间，页面不滚动 */
 .schedule-page {
-  height: calc(100vh - 100px); /* 顶栏 60 + 内容区上下 padding 40 */
+  height: 100%;
   display: flex;
   flex-direction: column;
+  gap: 14px;
   overflow: hidden;
+  padding: 4px;
 }
-.schedule-page :deep(.el-row) {
+.schedule-grid {
   flex: 1;
   min-height: 0;
-  flex-wrap: nowrap;
-}
-.schedule-page :deep(.el-col) {
   display: flex;
-  flex-direction: column;
-  min-height: 0;
   gap: 16px;
 }
-.schedule-page :deep(.el-card) {
+
+/* ---- 月历卡：格子自适应压缩，整月一屏放完 ---- */
+.cal-card {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cal-card :deep(.el-card__body) {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.schedule-page :deep(.el-card__body) {
+.cal-card :deep(.el-calendar) {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none; /* 隐藏内部滚动条，滚轮仍可滚动 */
-}
-.schedule-page :deep(.el-card__body::-webkit-scrollbar) {
-  display: none;
-}
-/* 日历随容器高度伸缩，格子自动分配，不再固定撑高 */
-.schedule-page :deep(.el-calendar) {
-  height: 100%;
   display: flex;
   flex-direction: column;
-  background: transparent;
+  width: 100%;
 }
-.schedule-page :deep(.el-calendar .el-calendar__header) {
-  flex-shrink: 0;
-  padding: 8px 12px;
+.cal-card :deep(.el-calendar__header) {
+  padding-bottom: 10px;
 }
-.schedule-page :deep(.el-calendar .el-calendar__body) {
+.cal-card :deep(.el-calendar__body) {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
-  padding: 0 12px 8px;
+  padding: 0;
 }
-.schedule-page :deep(.el-calendar .el-calendar-table) {
+.cal-card :deep(.el-calendar-table) {
   height: 100%;
 }
-.schedule-page :deep(.el-calendar .el-calendar-table td) {
-  height: auto;
+.cal-card :deep(.el-calendar-table thead th) {
+  padding: 6px 0;
+  font-size: 13px;
 }
-@media (max-width: 991px) {
-  /* 小屏恢复自然流式布局，允许页面滚动 */
-  .schedule-page {
-    height: auto;
-    overflow: visible;
-  }
-  .schedule-page :deep(.el-row) {
-    flex-wrap: wrap;
-  }
-  .schedule-page :deep(.el-card__body) {
-    overflow: visible;
-  }
-}
-.schedule-page {
-  padding: 4px;
+/* 格子高度由剩余空间均分：5 行月自动加高、6 行月自动压缩 */
+.cal-card :deep(.el-calendar-table .el-calendar-day) {
+  height: 100%;
+  min-height: 0;
+  padding: 4px 6px;
 }
 .cell-day {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+}
+.cell-day > span {
+  font-size: 13px;
 }
 .cell-dots {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 3px;
-  min-height: 8px;
+  max-width: 100%;
+  overflow: hidden;
 }
 .dot {
   width: 8px;
@@ -437,6 +426,39 @@ function priorityType(p: number) {
 .dot.st-3 {
   background: #f56c6c;
 }
+
+/* ---- 右列：当日日程自然高（有上限），待办卡填满剩余 ---- */
+.right-col {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.day-card {
+  flex: 0 1 auto;
+  max-height: 46%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.day-card :deep(.el-card__body) {
+  overflow-y: auto;
+}
+.todo-card {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.todo-card :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---- 列表条目 ---- */
 .sched-item {
   display: flex;
   justify-content: space-between;
@@ -471,9 +493,6 @@ function priorityType(p: number) {
 .sched-ops {
   display: flex;
   flex-shrink: 0;
-}
-.todo-card {
-  flex: 1.1;
 }
 .todo-overview {
   display: flex;
