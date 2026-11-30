@@ -33,7 +33,7 @@
 
     <el-row :gutter="16" style="margin-top: 16px">
       <!-- 记一笔 -->
-      <el-col :xs="24" :sm="8">
+      <el-col :xs="24" :sm="12">
         <el-card shadow="never">
           <template #header><b>记一笔</b></template>
           <el-form label-width="60px">
@@ -67,7 +67,7 @@
       </el-col>
 
       <!-- 分类管理 -->
-      <el-col :xs="24" :sm="8">
+      <el-col :xs="24" :sm="12">
         <el-card shadow="never">
           <template #header><b>分类管理</b></template>
           <div class="cat-tags">
@@ -78,21 +78,6 @@
             <el-button size="small" type="primary" plain @click="addCategory">新增</el-button>
           </div>
           <div class="cat-tip">分类用于消费归类与分类预算控制</div>
-        </el-card>
-      </el-col>
-
-      <!-- 分类预算概览 -->
-      <el-col :xs="24" :sm="8">
-        <el-card shadow="never">
-          <template #header><b>分类预算执行</b></template>
-          <el-empty v-if="summary.categories.length === 0" description="暂无分类支出" :image-size="50" />
-          <div v-for="c in summary.categories" :key="c.categoryId" class="cat-budget-row">
-            <span>{{ c.name }}</span>
-            <el-progress :percentage="c.budget > 0 ? Math.min(Math.round((c.spent / c.budget) * 100), 100) : 0"
-              :stroke-width="8" style="flex: 1; margin: 0 8px"
-              :color="c.budget > 0 && c.spent > c.budget ? '#f56c6c' : '#6366f1'" />
-            <span class="cat-budget-num">{{ c.spent }} / {{ c.budget || '未设' }}</span>
-          </div>
         </el-card>
       </el-col>
     </el-row>
@@ -343,17 +328,6 @@ onMounted(loadAll)
   font-size: 12px;
   color: #c0c4cc;
   margin-top: 8px;
-}
-.cat-budget-row {
-  display: flex;
-  align-items: center;
-  padding: 6px 0;
-  font-size: 13px;
-}
-.cat-budget-num {
-  font-size: 12px;
-  color: #909399;
-  white-space: nowrap;
 }
 .pager {
   margin-top: 12px;
