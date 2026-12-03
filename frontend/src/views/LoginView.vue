@@ -69,6 +69,8 @@ async function onLogin() {
     const redirect = route.query.redirect as string | undefined
     const target = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
     router.push(target)
+  } catch {
+    /* request.ts 已统一弹出错误提示，这里捕获避免未处理 rejection */
   } finally {
     loading.value = false
   }
@@ -86,6 +88,8 @@ async function onRegister() {
     mode.value = 'login'
     loginForm.username = regForm.username
     loginForm.password = ''
+  } catch {
+    /* request.ts 已统一弹出错误提示，这里捕获避免未处理 rejection */
   } finally {
     loading.value = false
   }

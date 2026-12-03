@@ -60,10 +60,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
-import { getSummary, exportUrl, type StatisticsSummary } from '../api/statistics'
-import { useUserStore } from '../stores/user'
+import { getSummary, exportExcel, type StatisticsSummary } from '../api/statistics'
 
-const userStore = useUserStore()
 const monthStart = new Date()
 monthStart.setDate(1)
 const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -107,12 +105,25 @@ async function load() {
   }
 }
 
-function doExport() {
+async function doExport() {
   exporting.value = true
-  // 下载走浏览器直连（query token 兜底），完成状态无法跟踪，做短暂 loading 提示
-  window.open(exportUrl(range.value[0], range.value[1], userStore.token), '_blank')
-  ElMessage.success('已开始下载')
-  setTimeout(() => (exporting.value = false), 1500)
+  try {
+    const blob = await exportExcel(range.value[0], range.value[1])
+    // 动态 a 标签触发浏览器保存（不依赖 window.open，避免弹窗拦截）
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `统计报表_${range.value[0]}_至_${range.value[1]}.xlsx`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch {
+    /* request 层已统一提示错误 */
+  } finally {
+    exporting.value = false
+  }
 }
 
 function renderCharts() {

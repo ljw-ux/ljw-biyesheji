@@ -318,7 +318,9 @@ async function toggleDone(t: Todo) {
 }
 
 async function removeTodo(t: Todo) {
+  if (!(await confirmBox(`删除待办「${t.title}」？`, '提示', { type: 'warning' }))) return
   await deleteTodo(t.id)
+  ElMessage.success('已删除')
   loadTodos()
 }
 

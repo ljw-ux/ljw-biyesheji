@@ -46,6 +46,23 @@ request.interceptors.request.use((config) => {
 request.interceptors.response.use(
   (resp) => {
     const body = resp.data
+    // Blob（文件下载）：非 JSON 错误时直接返回二进制，JSON 错误体解析后提示
+    if (body instanceof Blob) {
+      if (body.type.includes('application/json')) {
+        return body.text().then((t) => {
+          const msg = (() => {
+            try {
+              return JSON.parse(t)?.msg || '文件下载失败'
+            } catch {
+              return '文件下载失败'
+            }
+          })()
+          ElMessage.error(msg)
+          return Promise.reject(new Error(msg))
+        })
+      }
+      return body
+    }
     if (body && body.code !== 0) {
       if (body.code === 401) {
         handleUnauthorized(body.msg || '登录已过期，请重新登录')

@@ -151,6 +151,7 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { AlarmClock } from '@element-plus/icons-vue'
 import { confirmBox } from '../utils/confirm'
@@ -242,10 +243,12 @@ async function onChangePassword() {
   pwdSaving.value = true
   try {
     await changePassword({ oldPassword: pwdForm.oldPassword, newPassword: pwdForm.newPassword })
-    ElMessage.success('密码修改成功，下次登录请使用新密码')
-    pwdForm.oldPassword = ''
-    pwdForm.newPassword = ''
-    pwdForm.confirmPassword = ''
+    // 改密成功后主动清理本地会话并跳转登录页（后端已作废旧 token）
+    ElMessage.success('密码修改成功，请重新登录')
+    userStore.logout()
+    router.push('/login')
+  } catch {
+    /* request 层已统一提示错误 */
   } finally {
     pwdSaving.value = false
   }
@@ -253,6 +256,8 @@ async function onChangePassword() {
 
 // ---------- 定时提醒规则 ----------
 const rules = ref<ReminderRule[]>([])
+const router = useRouter()
+
 const ruleSaving = ref(false)
 const newRule = reactive({ time: '', text: '' })
 
@@ -278,8 +283,12 @@ function parseText(config: string) {
 }
 
 async function addRule() {
-  if (!newRule.time || !newRule.text.trim()) {
-    ElMessage.warning('请选择时间并填写提醒内容')
+  if (!newRule.time) {
+    ElMessage.warning('请选择提醒时间')
+    return
+  }
+  if (!newRule.text.trim()) {
+    ElMessage.warning('请填写提醒内容')
     return
   }
   ruleSaving.value = true

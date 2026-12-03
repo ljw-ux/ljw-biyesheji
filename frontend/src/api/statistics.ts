@@ -45,7 +45,10 @@ export function getSummary(start: string, end: string) {
   return request.get<never, StatisticsSummary>('/statistics/summary', { params: { start, end } })
 }
 
-/** Excel 导出：浏览器直下，走 query token 兜底鉴权 */
-export function exportUrl(start: string, end: string, token: string) {
-  return `/api/statistics/export?token=${encodeURIComponent(token)}&start=${start}&end=${end}`
+/** Excel 导出：axios 拉 blob（自动带 JWT），由调用方触发浏览器保存，可跟踪成功/失败 */
+export function exportExcel(start: string, end: string) {
+  return request.get<never, Blob>('/statistics/export', {
+    params: { start, end },
+    responseType: 'blob',
+  })
 }
