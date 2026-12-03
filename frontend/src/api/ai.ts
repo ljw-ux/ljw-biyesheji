@@ -1,4 +1,5 @@
 import request from '../utils/request'
+import { streamSSE, type SseHandler } from '../utils/sse'
 
 export interface ChatSource {
   doc_id?: number
@@ -53,6 +54,15 @@ export function listMessages(id: number) {
 
 export function chat(sessionId: number, question: string) {
   return request.post<never, ChatResult>('/ai/chat', { sessionId, question })
+}
+
+/** 学习助手流式问答（SSE）：事件 sources/delta/saved/error */
+export function chatStream(
+  sessionId: number,
+  question: string,
+  onEvent: SseHandler,
+): Promise<void> {
+  return streamSSE('/api/ai/chat/stream', { sessionId, question }, onEvent)
 }
 
 export function listDocuments() {

@@ -13,6 +13,7 @@ import com.ljw.life.mapper.KnowledgeDocumentMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * 学习助手：多会话管理 + 上下文记忆 + 知识库文档管理
@@ -134,6 +136,90 @@ public class LearningService {
         data.put("answer", resp.getAnswer());
         data.put("sources", resp.getSources());
         return data;
+    }
+
+    /**
+     * 学习助手流式问答（SSE）：先透传 sources 帧，再透传 delta 帧，
+     * done 帧后留存 assistant 消息（citations=引用来源）；AI 失败撤回用户消息。
+     */
+    public SseEmitter chatStream(Long userId, Long sessionId, String question) {
+        requireSession(userId, sessionId);
+        if (question == null || question.isBlank()) {
+            throw new BizException("问题不能为空");
+        }
+        String q = question.trim();
+        if (q.length() > 500) {
+            q = q.substring(0, 500);
+        }
+        final String questionText = q;
+
+        ChatMessage userMsg = new ChatMessage();
+        userMsg.setSessionId(sessionId);
+        userMsg.setRole("user");
+        userMsg.setContent(questionText);
+        messageMapper.insert(userMsg);
+
+        List<ChatMessage> recent = new ArrayList<>(messageMapper.listRecent(sessionId, HISTORY_LIMIT));
+        Collections.reverse(recent);
+        List<Map<String, String>> history = new ArrayList<>();
+        for (ChatMessage m : recent) {
+            history.add(Map.of("role", m.getRole(), "content", m.getContent()));
+        }
+
+        SseEmitter emitter = new SseEmitter(120_000L);
+        CompletableFuture.runAsync(() -> {
+            StringBuilder answerBuf = new StringBuilder();
+            List<Map<String, Object>> sources = new ArrayList<>();
+            try {
+                aiClient.streamPost("/api/rag/chat/stream",
+                        new AiClient.RagChatPayload(userId, questionText, history),
+                        (event, data) -> {
+                            try {
+                                if ("delta".equals(event)) {
+                                    Map<?, ?> m = objectMapper.readValue(data, Map.class);
+                                    answerBuf.append(String.valueOf(m.get("content")));
+                                } else if ("sources".equals(event)) {
+                                    Map<?, ?> m = objectMapper.readValue(data, Map.class);
+                                    Object list = m.get("sources");
+                                    if (list instanceof List<?> l) {
+                                        for (Object o : l) {
+                                            if (o instanceof Map<?, ?> sm) {
+                                                sources.add(new LinkedHashMap<>((Map<String, Object>) sm));
+                                            }
+                                        }
+                                    }
+                                }
+                                emitter.send(SseEmitter.event().name(event).data(data));
+                            } catch (Exception ignored) {
+                                // 发送失败不影响后续帧
+                            }
+                        });
+                ChatMessage aiMsg = new ChatMessage();
+                aiMsg.setSessionId(sessionId);
+                aiMsg.setRole("assistant");
+                aiMsg.setContent(answerBuf.toString());
+                aiMsg.setCitations(objectMapper.writeValueAsString(sources));
+                messageMapper.insert(aiMsg);
+
+                ChatSession session = sessionMapper.findById(sessionId, userId);
+                if (session != null && (DEFAULT_TITLE.equals(session.getTitle()) || session.getTitle() == null)) {
+                    sessionMapper.updateTitle(sessionId, userId,
+                            questionText.length() > 20 ? questionText.substring(0, 20) + "…" : questionText);
+                }
+                emitter.send(SseEmitter.event().name("saved").data("{\"ok\":true}"));
+                emitter.complete();
+            } catch (Exception e) {
+                messageMapper.deleteById(userMsg.getId(), sessionId);
+                try {
+                    emitter.send(SseEmitter.event().name("error")
+                            .data("{\"message\":\"AI 服务暂时不可用，请稍后再试\"}"));
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // 会话已断开
+                }
+            }
+        });
+        return emitter;
     }
 
     // ---------- 知识库 ----------

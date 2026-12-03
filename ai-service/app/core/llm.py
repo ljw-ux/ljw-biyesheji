@@ -21,3 +21,16 @@ def chat(messages: list[dict], temperature: float = 0.7) -> str:
         temperature=temperature,
     )
     return resp.choices[0].message.content or ""
+
+
+def stream(messages: list[dict], temperature: float = 0.7):
+    """流式对话：逐段 yield 回答文本增量（SSE 场景用）"""
+    resp = get_client().chat.completions.create(
+        model=DEEPSEEK_MODEL,
+        messages=messages,
+        temperature=temperature,
+        stream=True,
+    )
+    for part in resp:
+        if part.choices and part.choices[0].delta and part.choices[0].delta.content:
+            yield part.choices[0].delta.content

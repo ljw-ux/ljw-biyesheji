@@ -98,11 +98,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { confirmBox } from '../utils/confirm'
 import {
-  chat, createSession, deleteSession, getBriefing, listDynamics, listMessages, listSessions, listReports,
+  chatStream, createSession, deleteSession, getBriefing, listDynamics, listMessages, listSessions, listReports,
   patrolNow,
   type ButlerBriefing, type ButlerMessage, type ButlerSession, type ToolTraceItem, type WeeklyReport,
 } from '../api/butler'
@@ -228,15 +228,31 @@ async function doSend(q: string) {
   messages.value.push({ role: 'user', content: q })
   loading.value = true
   scrollToBottom()
+  // 流式：先插入空 assistant 气泡，delta 逐字追加，tool 事件显示轨迹标签
+  const aiMsg = reactive({ role: 'assistant' as const, content: '', citations: [] as ToolTraceItem[] })
+  messages.value.push(aiMsg)
   try {
-    const res = await chat(currentId.value, q)
-    messages.value.push({
-      role: 'assistant',
-      content: res.answer,
-      citations: (res.toolTrace || []) as ToolTraceItem[],
+    await chatStream(currentId.value, q, (event, data) => {
+      if (event === 'delta') {
+        const m = JSON.parse(data) as { content?: string }
+        aiMsg.content += m.content || ''
+        scrollToBottom()
+      } else if (event === 'tool') {
+        const m = JSON.parse(data) as ToolTraceItem
+        aiMsg.citations = [...aiMsg.citations, { tool: m.tool, args: m.args }]
+        scrollToBottom()
+      } else if (event === 'error') {
+        const m = JSON.parse(data) as { message?: string }
+        aiMsg.content += (aiMsg.content ? '\n\n' : '') + (m.message || '回答失败，请稍后重试。')
+      }
     })
+    if (!aiMsg.content) {
+      aiMsg.content = '抱歉，本次回答失败，请稍后重试。'
+    }
   } catch {
-    messages.value.push({ role: 'assistant', content: '抱歉，本次回答失败，请稍后重试。' })
+    if (!aiMsg.content) {
+      aiMsg.content = '抱歉，本次回答失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
     scrollToBottom()

@@ -22,6 +22,7 @@ import com.ljw.life.mapper.WeeklyReportMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,6 +37,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * 生活管家：对话（Agent 工具集）+ 开场简报 + 管家动态 + 每日巡检 + 健康周报
@@ -165,6 +167,84 @@ public class ButlerService {
         data.put("answer", answer);
         data.put("toolTrace", trace);
         return data;
+    }
+
+    /**
+     * 管家流式对话（SSE）：用户消息立即落库，AI 回答经 SseEmitter 逐帧透传，
+     * done 帧后按完整回答留存 assistant 消息；AI 失败时撤回刚插入的用户消息。
+     */
+    public SseEmitter chatStream(Long userId, Long sessionId, String question) {
+        requireSession(userId, sessionId);
+        if (question == null || question.isBlank()) {
+            throw new BizException("问题不能为空");
+        }
+        String q = question.trim();
+        if (q.length() > 500) {
+            q = q.substring(0, 500);
+        }
+        final String questionText = q;
+
+        ChatMessage userMsg = new ChatMessage();
+        userMsg.setSessionId(sessionId);
+        userMsg.setRole("user");
+        userMsg.setContent(question);
+        messageMapper.insert(userMsg);
+
+        List<ChatMessage> recent = new ArrayList<>(messageMapper.listRecent(sessionId, 6));
+        Collections.reverse(recent);
+        List<Map<String, String>> history = new ArrayList<>();
+        for (ChatMessage m : recent) {
+            history.add(Map.of("role", m.getRole(), "content", m.getContent()));
+        }
+
+        SseEmitter emitter = new SseEmitter(120_000L);
+        CompletableFuture.runAsync(() -> {
+            StringBuilder answerBuf = new StringBuilder();
+            List<Map<String, Object>> trace = new ArrayList<>();
+            try {
+                aiClient.streamPost("/api/butler/chat/stream",
+                        new AiClient.ButlerChatPayload(userId, questionText, history),
+                        (event, data) -> {
+                            try {
+                                if ("delta".equals(event)) {
+                                    Map<?, ?> m = objectMapper.readValue(data, Map.class);
+                                    answerBuf.append(String.valueOf(m.get("content")));
+                                } else if ("tool".equals(event)) {
+                                    trace.add(objectMapper.readValue(data, Map.class));
+                                }
+                                emitter.send(SseEmitter.event().name(event).data(data));
+                            } catch (Exception ignored) {
+                                // 客户端断开等发送失败，不影响后续
+                            }
+                        });
+                // 完整回答留存
+                ChatMessage aiMsg = new ChatMessage();
+                aiMsg.setSessionId(sessionId);
+                aiMsg.setRole("assistant");
+                aiMsg.setContent(answerBuf.toString());
+                aiMsg.setCitations(toJson(trace));
+                messageMapper.insert(aiMsg);
+
+                ChatSession session = sessionMapper.findById(sessionId, userId);
+                if (session != null && ("新会话".equals(session.getTitle()) || session.getTitle() == null)) {
+                    sessionMapper.updateTitle(sessionId, userId,
+                            questionText.length() > 20 ? questionText.substring(0, 20) + "…" : questionText);
+                }
+                emitter.send(SseEmitter.event().name("saved").data("{\"ok\":true}"));
+                emitter.complete();
+            } catch (Exception e) {
+                // AI 失败：仅撤回刚插入的用户消息，不影响历史对话
+                messageMapper.deleteById(userMsg.getId(), sessionId);
+                try {
+                    emitter.send(SseEmitter.event().name("error")
+                            .data("{\"message\":\"AI 服务暂时不可用，请稍后再试\"}"));
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // 会话已断开
+                }
+            }
+        });
+        return emitter;
     }
 
     // ---------- 开场简报 ----------

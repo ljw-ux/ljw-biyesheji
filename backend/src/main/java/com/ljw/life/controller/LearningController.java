@@ -4,6 +4,7 @@ import com.ljw.life.common.Result;
 import com.ljw.life.entity.ChatSession;
 import com.ljw.life.entity.KnowledgeDocument;
 import com.ljw.life.service.LearningService;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -63,6 +64,16 @@ public class LearningController {
             return Result.error("会话不存在");
         }
         return Result.ok(learningService.chat(userId, body.sessionId(), body.question()));
+    }
+
+    /** 学习助手流式问答（SSE）：sources/delta/saved/error 帧逐个推送 */
+    @PostMapping(value = "/chat/stream", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream(@RequestAttribute("userId") Long userId,
+                                 @RequestBody ChatRequest body) {
+        if (body == null || body.sessionId() == null) {
+            throw new com.ljw.life.common.BizException("会话不存在");
+        }
+        return learningService.chatStream(userId, body.sessionId(), body.question());
     }
 
     // ---------- 知识库 ----------

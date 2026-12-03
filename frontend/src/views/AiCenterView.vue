@@ -93,13 +93,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Delete } from '@element-plus/icons-vue'
 import { confirmBox } from '../utils/confirm'
 import ButlerPanel from './ButlerPanel.vue'
 import {
-  chat, createSession, deleteDocument, deleteSession, listDocuments, listMessages,
+  chatStream, createSession, deleteDocument, deleteSession, listDocuments, listMessages,
   listSessions, uploadDocument,
   type ChatMessage, type ChatSession, type KnowledgeDoc,
 } from '../api/ai'
@@ -168,17 +168,34 @@ async function send() {
   question.value = ''
   loading.value = true
   scrollToBottom()
+  // 流式：sources 事件先设置引用，delta 逐字追加到占位气泡
+  const aiMsg = reactive({ role: 'assistant' as const, content: '', citations: [] as NonNullable<ChatMessage['citations']> })
+  messages.value.push(aiMsg)
   try {
-    const res = await chat(sessionId, q)
-    // 请求期间已切换会话则丢弃回答，避免消息串会话
+    await chatStream(sessionId, q, (event, data) => {
+      if (currentId.value !== sessionId) return
+      if (event === 'sources') {
+        const m = JSON.parse(data) as { sources?: ChatMessage['citations'] }
+        aiMsg.citations = m.sources || []
+      } else if (event === 'delta') {
+        const m = JSON.parse(data) as { content?: string }
+        aiMsg.content += m.content || ''
+        scrollToBottom()
+      } else if (event === 'error') {
+        const m = JSON.parse(data) as { message?: string }
+        aiMsg.content += (aiMsg.content ? '\n\n' : '') + (m.message || '回答失败，请稍后重试。')
+      }
+    })
     if (currentId.value !== sessionId) return
-    messages.value.push({ role: 'assistant', content: res.answer, citations: res.sources || [] })
+    if (!aiMsg.content) {
+      aiMsg.content = '抱歉，本次回答失败，请稍后重试。'
+    }
     // 首轮提问后刷新会话标题
     const s = sessions.value.find(x => x.id === sessionId)
     if (s && s.title === '新会话') loadSessions()
   } catch {
-    if (currentId.value === sessionId) {
-      messages.value.push({ role: 'assistant', content: '抱歉，本次回答失败，请稍后重试。' })
+    if (currentId.value === sessionId && !aiMsg.content) {
+      aiMsg.content = '抱歉，本次回答失败，请稍后重试。'
     }
   } finally {
     loading.value = false

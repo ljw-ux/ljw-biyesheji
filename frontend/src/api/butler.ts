@@ -1,4 +1,5 @@
 import request from '../utils/request'
+import { streamSSE, type SseHandler } from '../utils/sse'
 
 export interface ButlerSession {
   id: number
@@ -76,6 +77,15 @@ export function listDynamics() {
 /** 手动触发一次管家巡检，返回生成的提示文本 */
 export function patrolNow() {
   return request.post<never, string>('/butler/patrol')
+}
+
+/** 管家流式对话（SSE）：事件 tool/delta/saved/error，经 streamSSE 回调分发 */
+export function chatStream(
+  sessionId: number,
+  question: string,
+  onEvent: SseHandler,
+): Promise<void> {
+  return streamSSE('/api/butler/chat/stream', { sessionId, question }, onEvent)
 }
 
 export function listReports() {

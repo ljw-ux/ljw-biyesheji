@@ -134,15 +134,8 @@ def make_tools(user_id: int):
     return [query_expense, query_health, query_schedule, query_stats, create_reminder]
 
 
-def run_agent(user_id: int, system_prompt: str, user_content: str,
-              history: list[dict] | None = None, max_turns: int = 6) -> tuple[str, list[dict[str, Any]]]:
-    """Function Calling Agent 主循环，返回 (最终回答, 工具调用轨迹)"""
-    llm = _get_llm()
-    tools = make_tools(user_id)
-    tool_map = {t.name: t for t in tools}
-    llm_with_tools = llm.bind_tools(tools)
-
-    # 注入当前时间：保证"今天/明天/今晚"等相对时间解析正确
+def _build_messages(system_prompt: str, user_content: str, history: list[dict] | None) -> list:
+    """构建对话消息：system + 当前时间提示 + 最近 6 条历史 + 用户问题"""
     now = datetime.now()
     weekday = "一二三四五六日"[now.weekday()]
     time_hint = SystemMessage(
@@ -157,6 +150,18 @@ def run_agent(user_id: int, system_prompt: str, user_content: str,
         elif role == "assistant" and content:
             messages.append(AIMessage(content=content[:2000]))
     messages.append(HumanMessage(content=user_content))
+    return messages
+
+
+def run_agent(user_id: int, system_prompt: str, user_content: str,
+              history: list[dict] | None = None, max_turns: int = 6) -> tuple[str, list[dict[str, Any]]]:
+    """Function Calling Agent 主循环，返回 (最终回答, 工具调用轨迹)"""
+    llm = _get_llm()
+    tools = make_tools(user_id)
+    tool_map = {t.name: t for t in tools}
+    llm_with_tools = llm.bind_tools(tools)
+
+    messages = _build_messages(system_prompt, user_content, history)
 
     tool_trace: list[dict[str, Any]] = []
     resp = None
@@ -174,3 +179,56 @@ def run_agent(user_id: int, system_prompt: str, user_content: str,
             messages.append(ToolMessage(content=str(result), tool_call_id=tc["id"]))
     # 超过最大轮次仍未收敛，用已生成内容兜底
     return (resp.content if resp and resp.content else "抱歉，我暂时没能完成这次查询，请稍后再试。").strip(), tool_trace
+
+
+def run_agent_stream(user_id: int, system_prompt: str, user_content: str,
+                     history: list[dict] | None = None, max_turns: int = 6):
+    """流式版 Agent 主循环：边生成边 yield 事件 dict（供 SSE 端点转发）
+
+    事件：
+      {"type": "delta",  "content": "..."}  回答文本增量（含工具轮的过渡语）
+      {"type": "tool",   "tool": ..., "args": {...}}  工具调用开始
+    """
+    llm = _get_llm()
+    tools = make_tools(user_id)
+    tool_map = {t.name: t for t in tools}
+    llm_with_tools = llm.bind_tools(tools)
+
+    messages = _build_messages(system_prompt, user_content, history)
+
+    for _ in range(max_turns):
+        content_buf = ""
+        tool_slots: dict[int, dict] = {}
+        for chunk in llm_with_tools.stream(messages):
+            c = chunk.content
+            if isinstance(c, str) and c:
+                content_buf += c
+                yield {"type": "delta", "content": c}
+            for tc in (chunk.tool_call_chunks or []):
+                idx = tc.get("index") or 0
+                slot = tool_slots.setdefault(idx, {"id": None, "name": "", "args": ""})
+                if tc.get("id"):
+                    slot["id"] = tc["id"]
+                if tc.get("name"):
+                    slot["name"] = tc["name"]
+                slot["args"] += tc.get("args") or ""
+        if tool_slots:
+            # 本轮为工具调用轮：聚合增量 → 执行工具 → 继续下一轮
+            tool_calls = []
+            for idx in sorted(tool_slots):
+                slot = tool_slots[idx]
+                try:
+                    args = json.loads(slot["args"] or "{}")
+                except Exception:
+                    args = {}
+                tool_calls.append({"name": slot["name"], "args": args, "id": slot["id"] or f"call_{idx}"})
+            messages.append(AIMessage(content=content_buf, tool_calls=tool_calls))
+            for tc in tool_calls:
+                yield {"type": "tool", "tool": tc["name"], "args": tc["args"]}
+                try:
+                    result = tool_map[tc["name"]].invoke(tc["args"])
+                except Exception as e:
+                    result = json.dumps({"code": 500, "msg": f"工具执行失败：{e}"}, ensure_ascii=False)
+                messages.append(ToolMessage(content=str(result), tool_call_id=tc["id"]))
+            continue
+        break  # 无工具调用的最终回答已流式输出完毕

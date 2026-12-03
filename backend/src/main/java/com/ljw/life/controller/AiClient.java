@@ -13,8 +13,18 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 /**
  * AI 服务调用客户端
@@ -25,6 +35,7 @@ public class AiClient {
 
     private final RestClient restClient;
     private final String serviceToken;
+    private final String baseUrl;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /** 发往 AI 服务的 RAG 问答请求体（history 为最近若干轮 [{role, content}]） */
@@ -59,6 +70,58 @@ public class AiClient {
                 .baseUrl(baseUrl)
                 .build();
         this.serviceToken = serviceToken;
+        this.baseUrl = baseUrl;
+    }
+
+    /**
+     * 流式调用 ai-service 的 SSE 端点，逐帧解析后回调 handler(event, data)。
+     * 使用 JDK HttpClient（强制 HTTP/1.1）+ InputStream 流式读取，不经过 RestClient。
+     */
+    public void streamPost(String path, Object payload, BiConsumer<String, String> handler) {
+        try {
+            String json = objectMapper.writeValueAsString(payload);
+            HttpClient client = HttpClient.newBuilder()
+                    .version(HttpClient.Version.HTTP_1_1)
+                    .connectTimeout(Duration.ofSeconds(5))
+                    .build();
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                    .header("X-Service-Token", serviceToken)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "text/event-stream")
+                    .timeout(Duration.ofSeconds(120))
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+            HttpResponse<InputStream> resp = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            if (resp.statusCode() != 200) {
+                String bodyText = new String(resp.body().readAllBytes(), StandardCharsets.UTF_8);
+                throw new BizException(500, "AI 服务流式调用失败：HTTP " + resp.statusCode() + " " + bodyText);
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(resp.body(), StandardCharsets.UTF_8))) {
+                String line;
+                String event = "message";
+                StringBuilder data = new StringBuilder();
+                while ((line = reader.readLine()) != null) {
+                    if (line.startsWith("event:")) {
+                        event = line.substring(6).trim();
+                    } else if (line.startsWith("data:")) {
+                        data.append(line.substring(5).trim());
+                    } else if (line.isEmpty()) {
+                        if (!data.isEmpty()) {
+                            handler.accept(event, data.toString());
+                        }
+                        event = "message";
+                        data.setLength(0);
+                    }
+                }
+                if (!data.isEmpty()) {
+                    handler.accept(event, data.toString());
+                }
+            }
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(500, "AI 服务流式调用失败：" + e.getMessage());
+        }
     }
 
     public ChatResponse ragChat(Long userId, String question, List<Map<String, String>> history) {

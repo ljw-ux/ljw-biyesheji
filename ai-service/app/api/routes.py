@@ -1,5 +1,8 @@
 """API 路由"""
+import json
+
 from fastapi import APIRouter, Form, Header, HTTPException, UploadFile, File
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.agent import butler
@@ -13,6 +16,11 @@ router = APIRouter(prefix="/api")
 def check_service_token(token: str | None):
     if token != SERVICE_TOKEN:
         raise HTTPException(status_code=401, detail="服务令牌无效")
+
+
+def sse_frame(event: str, data: dict) -> str:
+    """构造一条 SSE 帧文本"""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 class RagChatRequest(BaseModel):
@@ -129,6 +137,51 @@ def butler_chat(req: ButlerChatRequest, x_service_token: str | None = Header(def
     check_service_token(x_service_token)
     answer, trace = butler.run_agent(req.user_id, butler.BUTLER_SYSTEM, req.question, req.history)
     return {"answer": answer, "tool_trace": trace}
+
+
+@router.post("/butler/chat/stream")
+def butler_chat_stream(req: ButlerChatRequest, x_service_token: str | None = Header(default=None)):
+    """生活管家流式对话（SSE）：Agent 边调工具边生成，事件流 tool/delta/done/error"""
+    check_service_token(x_service_token)
+
+    def gen():
+        answer_parts: list[str] = []
+        trace: list[dict] = []
+        try:
+            for ev in butler.run_agent_stream(req.user_id, butler.BUTLER_SYSTEM, req.question, req.history):
+                if ev["type"] == "delta":
+                    answer_parts.append(ev["content"])
+                elif ev["type"] == "tool":
+                    trace.append({"tool": ev.get("tool"), "args": ev.get("args", {})})
+                yield sse_frame(ev["type"], ev)
+            yield sse_frame("done", {"answer": "".join(answer_parts).strip(), "tool_trace": trace})
+        except Exception as e:
+            yield sse_frame("error", {"message": str(e)})
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.post("/rag/chat/stream")
+def rag_chat_stream(req: RagChatRequest, x_service_token: str | None = Header(default=None)):
+    """学习助手流式问答（SSE）：先推检索引用 sources，再流式推送回答 delta"""
+    check_service_token(x_service_token)
+
+    def gen():
+        try:
+            context, sources = pipeline.build_context(req.user_id, req.question, req.top_k)
+            yield sse_frame("sources", {"sources": sources})
+            messages = pipeline.build_messages(req.question, req.history, context)
+            answer_parts: list[str] = []
+            for delta in llm.stream(messages):
+                answer_parts.append(delta)
+                yield sse_frame("delta", {"content": delta})
+            yield sse_frame("done", {"answer": "".join(answer_parts).strip()})
+        except Exception as e:
+            yield sse_frame("error", {"message": str(e)})
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.post("/butler/patrol")

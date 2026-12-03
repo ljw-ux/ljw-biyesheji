@@ -1,6 +1,7 @@
 package com.ljw.life.controller;
 
 import com.ljw.life.common.Result;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.ljw.life.entity.ChatSession;
 import com.ljw.life.entity.WeeklyReport;
 import com.ljw.life.service.ButlerService;
@@ -60,6 +61,16 @@ public class ButlerController {
             return Result.error("会话不存在");
         }
         return Result.ok(butlerService.chat(userId, body.sessionId(), body.question()));
+    }
+
+    /** 管家流式对话（SSE）：tool/delta/saved/error 帧逐个推送 */
+    @PostMapping(value = "/chat/stream", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream(@RequestAttribute("userId") Long userId,
+                                 @RequestBody ChatRequest body) {
+        if (body == null || body.sessionId() == null) {
+            throw new com.ljw.life.common.BizException("会话不存在");
+        }
+        return butlerService.chatStream(userId, body.sessionId(), body.question());
     }
 
     // ---------- 开场简报 ----------
