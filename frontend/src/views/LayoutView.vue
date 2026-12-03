@@ -13,6 +13,14 @@
           <span>{{ m.title }}</span>
         </el-menu-item>
       </el-menu>
+      <!-- 侧边栏底部用户卡 -->
+      <div class="aside-user" :class="{ mini: isCollapse }" @click="router.push('/profile')">
+        <span class="aside-avatar">{{ (userStore.userInfo?.nickname || userStore.userInfo?.username || '生').slice(0, 1) }}</span>
+        <span v-show="!isCollapse" class="aside-user-meta">
+          <span class="aside-user-name">{{ userStore.userInfo?.nickname || userStore.userInfo?.username || '用户' }}</span>
+          <span class="aside-user-sub">{{ userStore.userInfo?.username || '' }}</span>
+        </span>
+      </div>
     </el-aside>
     <el-container>
       <el-header class="header">
@@ -20,6 +28,7 @@
         <el-button :icon="isCollapse ? Expand : Fold" circle text @click="toggleSidebar" class="fold-btn" />
         <span class="page-title">{{ $route.meta.title }}</span>
         <div class="header-right">
+          <span class="greeting">{{ greeting }}，{{ userStore.userInfo?.nickname || userStore.userInfo?.username || '同学' }}</span>
           <el-badge :value="notifStore.unread" :hidden="notifStore.unread === 0" :max="99">
             <el-button :icon="Bell" circle text @click="drawerVisible = true" />
           </el-badge>
@@ -103,6 +112,16 @@ const menus = computed(() =>
     icon: r.meta?.icon as string,
   })),
 )
+
+// 按当前时段变化的问候语
+const greeting = computed(() => {
+  const h = new Date().getHours()
+  if (h < 6) return '夜深了'
+  if (h < 12) return '早上好'
+  if (h < 14) return '中午好'
+  if (h < 18) return '下午好'
+  return '晚上好'
+})
 
 onMounted(() => {
   if (userStore.token && !userStore.userInfo) {
@@ -188,6 +207,60 @@ function onCommand(cmd: string) {
   margin: 4px 6px;
   width: auto;
 }
+/* 侧边栏底部用户卡 */
+.aside-user {
+  flex-shrink: 0;
+  margin: 8px 10px 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.aside-user:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.aside-user.mini {
+  justify-content: center;
+  padding: 6px;
+  margin: 8px 6px 14px;
+}
+.aside-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-gradient);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.aside-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.aside-user-name {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.aside-user-sub {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .header {
   display: flex;
   align-items: center;
@@ -203,6 +276,12 @@ function onCommand(cmd: string) {
 .page-title {
   font-size: 16px;
   font-weight: 600;
+}
+/* 顶栏时段问候语 */
+.greeting {
+  font-size: 13px;
+  color: #909399;
+  white-space: nowrap;
 }
 /* 侧边栏折叠按钮与标题间距 */
 .fold-btn {

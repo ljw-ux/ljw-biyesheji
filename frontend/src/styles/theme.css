@@ -30,11 +30,47 @@
   --el-color-primary-light-8: #e9eafd;
   --el-color-primary-light-9: #eef0fe;
   --el-color-primary-dark-2: #4f46e5;
+  /* 控件圆角统一 */
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
 }
 
-/* ============ 公共类 ============ */
+/* ============ 全局质感 ============ */
+/* 数字等宽对齐（金额/统计） */
 body {
   background: var(--page-bg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* el-card 全局规范：统一圆角/无边框/浅阴影/hover 微升 */
+.el-card {
+  border-radius: var(--radius-lg);
+  border: none;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.2s;
+}
+.el-card:hover {
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.12);
+}
+.el-card__header {
+  border-bottom: 1px solid #f2f3f7;
+  padding: 14px 20px;
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d3d5e0;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b8bacc;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* 页面渐变横幅 */
