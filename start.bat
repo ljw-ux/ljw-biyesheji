@@ -1,28 +1,27 @@
 @echo off
-chcp 65001 >nul
-title ä¸ªäººç”Ÿæ´»ç®¡ç†ç³»ç»Ÿ - ä¸€é”®å¯åŠ¨
+title ¸öÈËÉú»î¹ÜÀíÏµÍ³ - Ò»¼üÆô¶¯
 cd /d %~dp0
 
 echo ============================================
-echo   ä¸ªäººç”Ÿæ´»ç®¡ç†ç³»ç»Ÿ Â· ç­”è¾©æ¼”ç¤ºä¸€é”®å¯åŠ¨
-echo   ä¸»åŽç«¯(å«å‰ç«¯é¡µé¢): http://localhost:8080
-echo   AI æ™ºèƒ½æœåŠ¡:        http://localhost:8100
+echo   ¸öÈËÉú»î¹ÜÀíÏµÍ³ ¡¤ ´ð±çÑÝÊ¾Ò»¼üÆô¶¯
+echo   Ö÷ºó¶Ë(º¬Ç°¶ËÒ³Ãæ): http://localhost:8080
+echo   AI ÖÇÄÜ·þÎñ:        http://localhost:8100
 echo ============================================
 echo.
 
-echo [1/2] å¯åŠ¨ AI æ™ºèƒ½æœåŠ¡ (ç«¯å£ 8100)...
+echo [1/2] Æô¶¯ AI ÖÇÄÜ·þÎñ (¶Ë¿Ú 8100)...
 start "ai-service" cmd /k "cd /d %~dp0ai-service && .venv\Scripts\python -m uvicorn app.main:app --port 8100"
 
-echo [2/2] å¯åŠ¨ä¸»åŽç«¯ (ç«¯å£ 8080, å«å‰ç«¯é¡µé¢)...
-start "life-backend" cmd /k "cd /d %~dp0backend && java -jar target/life-backend-0.1.0.jar"
+echo [2/2] Æô¶¯Ö÷ºó¶Ë (¶Ë¿Ú 8080, º¬Ç°¶ËÒ³Ãæ)...
+start "life-backend" cmd /k "cd /d %~dp0backend && java -jar target\life-backend-0.1.0.jar"
 
 echo.
-echo ç­‰å¾…æœåŠ¡å°±ç»ª (çº¦ 10 ç§’)...
+echo µÈ´ý·þÎñ¾ÍÐ÷ (Ô¼ 10 Ãë)...
 timeout /t 10 /nobreak >nul
 
-echo æ‰“å¼€æµè§ˆå™¨...
+echo ´ò¿ªä¯ÀÀÆ÷...
 start http://localhost:8080
 
 echo.
-echo å¯åŠ¨å®Œæˆï¼ä¸¤ä¸ªæœåŠ¡çª—å£å¯ä»¥æœ€å°åŒ–ï¼Œå…³é—­çª—å£å³åœæ­¢æœåŠ¡ã€‚
+echo Æô¶¯Íê³É£¡Á½¸ö·þÎñ´°¿Ú¿ÉÒÔ×îÐ¡»¯£¬¹Ø±Õ´°¿Ú¼´Í£Ö¹·þÎñ¡£
 pause

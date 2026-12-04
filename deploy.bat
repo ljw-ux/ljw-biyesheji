@@ -1,33 +1,32 @@
 @echo off
-chcp 65001 >nul
-title ä¸ªäººç”Ÿæ´»ç®¡ç†ç³»ç»Ÿ - ä¸€é”®æ„å»ºéƒ¨ç½²
+title ¸öÈËÉú»î¹ÜÀíÏµÍ³ - Ò»¼ü¹¹½¨²¿Êğ
 cd /d %~dp0
 
 echo ============================================
-echo   ä¸ªäººç”Ÿæ´»ç®¡ç†ç³»ç»Ÿ Â· ä¸€é”®æ„å»ºéƒ¨ç½²
-echo   å‰ç«¯æ„å»º â†’ æ‹·è´è¿›åç«¯ â†’ æ‰“åŒ… jar
+echo   ¸öÈËÉú»î¹ÜÀíÏµÍ³ ¡¤ Ò»¼ü¹¹½¨²¿Êğ
+echo   Ç°¶Ë¹¹½¨ - ¿½±´½øºó¶Ë - ´ò°ü jar
 echo ============================================
 echo.
 
-echo [1/3] æ„å»ºå‰ç«¯ (npm run build)...
+echo [1/3] ¹¹½¨Ç°¶Ë (npm run build)...
 cd /d %~dp0frontend
 call npm run build
-if errorlevel 1 (echo å‰ç«¯æ„å»ºå¤±è´¥ï¼ & pause & exit /b 1)
+if errorlevel 1 (echo Ç°¶Ë¹¹½¨Ê§°Ü£¡ & pause & exit /b 1)
 
 echo.
-echo [2/3] æ‹·è´å‰ç«¯äº§ç‰©åˆ°åç«¯é™æ€èµ„æº...
+echo [2/3] ¿½±´Ç°¶Ë²úÎïµ½ºó¶Ë¾²Ì¬×ÊÔ´...
 if exist "%~dp0backend\src\main\resources\static" rmdir /s /q "%~dp0backend\src\main\resources\static"
 mkdir "%~dp0backend\src\main\resources\static"
 xcopy "%~dp0frontend\dist\*" "%~dp0backend\src\main\resources\static\" /E /Y >nul
 
 echo.
-echo [3/3] æ‰“åŒ…åç«¯ jar (mvn package)...
+echo [3/3] ´ò°üºó¶Ë jar (mvn package)...
 cd /d %~dp0backend
 call mvn package -DskipTests -q
-if errorlevel 1 (echo æ‰“åŒ…å¤±è´¥ï¼è¯·ç¡®è®¤åç«¯æœåŠ¡å·²åœæ­¢ã€‚ & pause & exit /b 1)
+if errorlevel 1 (echo ´ò°üÊ§°Ü£¡ÇëÈ·ÈÏºó¶Ë·şÎñÒÑÍ£Ö¹¡£ & pause & exit /b 1)
 
 echo.
 echo ============================================
-echo   æ„å»ºå®Œæˆï¼è¿è¡Œ start.bat å¯åŠ¨ç³»ç»Ÿ
+echo   ¹¹½¨Íê³É£¡ÔËĞĞ start.bat Æô¶¯ÏµÍ³
 echo ============================================
 pause
