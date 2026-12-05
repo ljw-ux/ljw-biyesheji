@@ -1,5 +1,8 @@
 server:
   port: 8080
+  tomcat:
+    # 超限请求不再吞 2MB 断连（默认 2MB），避免前端报 Network Error
+    max-swallow-size: 500MB
 
 spring:
   application:
@@ -20,8 +23,9 @@ spring:
       timeout: 3000
   servlet:
     multipart:
-      max-file-size: 20MB
-      max-request-size: 25MB
+      # 素材图片/视频可达百 MB：放宽单文件与整请求限制
+      max-file-size: 500MB
+      max-request-size: 500MB
 
 mybatis:
   configuration:

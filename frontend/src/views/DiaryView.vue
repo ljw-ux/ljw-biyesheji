@@ -129,6 +129,18 @@ const editorConfig: Partial<IEditorConfig> = {
         }
       },
     },
+    // 视频上传：同样走统一文件接口
+    uploadVideo: {
+      async customUpload(file: File, insertFn: (url: string, poster?: string) => void) {
+        try {
+          const res = await uploadFile(file, 'diary')
+          insertFn(`/api/file/${res.id}`)
+          ElMessage.success('视频已上传')
+        } catch {
+          ElMessage.error('视频上传失败')
+        }
+      },
+    },
   },
 }
 
