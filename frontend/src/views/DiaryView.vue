@@ -254,11 +254,11 @@ onMounted(loadList)
 .search-bar {
   margin-bottom: 14px;
 }
-/* 列表区限高：日记多时出现滚动条，页面不无限拉长 */
+/* 列表区限高：纵向滚动条常驻，日记多时滚动查看 */
 .diary-scroll {
   max-height: calc(100vh - 340px);
   min-height: 180px;
-  overflow-y: auto;
+  overflow-y: scroll;
   padding-right: 4px;
 }
 /* 日记卡片网格 */
