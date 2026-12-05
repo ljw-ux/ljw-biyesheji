@@ -22,26 +22,6 @@
       </div>
     </div>
 
-    <!-- 四模块概览卡 -->
-    <el-row :gutter="16">
-      <el-col :xs="12" :md="6" v-for="card in cards" :key="card.label">
-        <el-card shadow="never" class="summary-card" @click="router.push(card.to)">
-          <div class="sum-label">{{ card.label }}</div>
-          <div class="sum-value">{{ card.value }}</div>
-          <div class="sum-sub">{{ card.sub }}</div>
-          <div class="sum-icon"><el-icon><component :is="card.icon" /></el-icon></div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <!-- 快捷入口（紧凑 pill） -->
-    <div class="quick-pills">
-      <div v-for="q in quickLinks" :key="q.path" class="quick-pill" @click="router.push(q.path)">
-        <el-icon><component :is="q.icon" /></el-icon>
-        <span>{{ q.title }}</span>
-      </div>
-    </div>
-
     <!-- 两栏主体 -->
     <el-row :gutter="16" class="main-row">
       <!-- 左列：日程时间轴 + 待办清单 -->
@@ -196,7 +176,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  Calendar, Wallet, CircleCheck, List, ChatDotRound, Notebook, TrendCharts, User,
   Check, Loading,
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -204,7 +183,6 @@ import { listDay, type Schedule } from '../api/schedule'
 import { listTodos, todoStats, toggleTodo, type Todo } from '../api/todo'
 import { getToday, listRecent, type HealthRecord } from '../api/health'
 import { getSummary } from '../api/statistics'
-import { getSummary as getExpenseSummary } from '../api/expense'
 import { listNotifications, type NotificationItem } from '../api/notification'
 import { useUserStore } from '../stores/user'
 
@@ -222,8 +200,6 @@ const todoDone = ref(0)
 const todoTotal = ref(0)
 const checked = ref(false)
 const monthExpense = ref<string>('0')
-const budgetRemain = ref<string>('')
-const hasBudget = ref(false)
 const notices = ref<NotificationItem[]>([])
 const todaySchedules = ref<Schedule[]>([])
 const undoneTodos = ref<Todo[]>([])
@@ -249,66 +225,7 @@ const todayText = computed(() => {
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 星期${week}`
 })
 
-// 四模块概览卡（带副标题，信息密度更高）
-const cards = computed(() => [
-  {
-    label: '今日日程',
-    value: `${todayCount.value} 个`,
-    sub: todayCount.value > 0 ? scheduleSubText.value : '点击安排今天',
-    icon: Calendar, to: '/schedule',
-  },
-  {
-    label: '待办完成率',
-    value: todoTotal.value > 0 ? `${todoRate.value}%` : '暂无待办',
-    sub: todoTotal.value > 0 ? `已完成 ${todoDone.value}/${todoTotal.value}` : '添加第一项待办',
-    icon: List, to: '/schedule',
-  },
-  {
-    label: '今日打卡',
-    value: checked.value ? '已完成' : '未打卡',
-    sub: healthSubText.value,
-    icon: CircleCheck, to: '/health',
-  },
-  {
-    label: '本月支出',
-    value: `¥${monthExpense.value}`,
-    sub: hasBudget.value ? `预算剩余 ¥${budgetRemain.value}` : '点击查看明细',
-    icon: Wallet, to: '/expense',
-  },
-])
-
 const allSchedules = ref<Schedule[]>([])
-
-// 今日日程状态分布副标题
-const scheduleSubText = computed(() => {
-  const map: Record<number, number> = {}
-  for (const s of allSchedules.value) map[s.status] = (map[s.status] || 0) + 1
-  const parts: string[] = []
-  if (map[1]) parts.push(`进行中 ${map[1]}`)
-  if (map[0]) parts.push(`待开始 ${map[0]}`)
-  if (map[2]) parts.push(`已完成 ${map[2]}`)
-  return parts.join(' · ') || '今日无日程'
-})
-
-const healthSubText = computed(() => {
-  const r = todayRecord.value
-  if (!checked.value || !r) return '记得记录今天的状态'
-  const parts: string[] = []
-  if (r.sleepHours != null) parts.push(`睡 ${r.sleepHours}h`)
-  if (r.exerciseMinutes != null) parts.push(`动 ${r.exerciseMinutes}min`)
-  return parts.join(' · ') || '今日已记录'
-})
-
-const quickLinks = [
-  { path: '/schedule', title: '日程待办', icon: Calendar },
-  { path: '/diary', title: '日记随笔', icon: Notebook },
-  { path: '/expense', title: '消费记账', icon: Wallet },
-  { path: '/health', title: '健康打卡', icon: CircleCheck },
-  { path: '/stats', title: '统计报表', icon: TrendCharts },
-  { path: '/ai', title: 'AI助手中心', icon: ChatDotRound },
-  { path: '/profile', title: '个人设置', icon: User },
-]
-
 // 日程状态：0待开始 1进行中 2完成 3取消
 const scheduleStatusText: Record<number, string> = { 0: '待开始', 1: '进行中', 2: '完成', 3: '取消' }
 const scheduleStatusType: Record<number, 'info' | 'warning' | 'success' | 'danger'> = {
@@ -381,14 +298,13 @@ async function onToggleTodo(t: Todo) {
 onMounted(async () => {
   const monthStart = `${todayStr.slice(0, 7)}-01`
 
-  const [schedules, stats, undone, health, recent, summary, expenseSum, notifications] = await Promise.allSettled([
+  const [schedules, stats, undone, health, recent, summary, notifications] = await Promise.allSettled([
     listDay(todayStr),
     todoStats(),
     listTodos(0),
     getToday(),
     listRecent(7),
     getSummary(monthStart, todayStr),
-    getExpenseSummary(),
     listNotifications(1),
   ])
   if (schedules.status === 'fulfilled') {
@@ -419,11 +335,6 @@ onMounted(async () => {
   if (summary.status === 'fulfilled') {
     const exp = Number(summary.value.overview.expense || 0)
     monthExpense.value = exp % 1 === 0 ? String(exp) : exp.toFixed(2)
-  }
-  if (expenseSum.status === 'fulfilled' && expenseSum.value?.totalBudget > 0) {
-    hasBudget.value = true
-    const rem = Number(expenseSum.value.remaining || 0)
-    budgetRemain.value = rem % 1 === 0 ? String(rem) : rem.toFixed(2)
   }
   if (notifications.status === 'fulfilled') notices.value = notifications.value.list.slice(0, 5)
   loading.value = false
@@ -466,48 +377,6 @@ onMounted(async () => {
   font-size: 12px;
   opacity: 0.85;
   margin-top: 2px;
-}
-
-/* 概览卡副标题 */
-.sum-sub {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-right: 52px;
-}
-
-.summary-card .sum-value {
-  margin-top: 4px;
-}
-
-/* 快捷入口 pill */
-.quick-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.quick-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--brand-light-9);
-  color: var(--brand-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-
-.quick-pill:hover {
-  background: var(--brand-gradient);
-  color: #fff;
 }
 
 /* 两栏等高 */
