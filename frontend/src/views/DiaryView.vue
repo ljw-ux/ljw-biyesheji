@@ -42,16 +42,30 @@
       :title="dialogTitle"
       width="700px"
       class="diary-dialog"
+      :class="{ 'view-dark-dialog': mode === 'view' }"
+      :show-header="mode !== 'view'"
       :close-on-click-modal="false"
       @closed="onDialogClosed"
     >
-      <!-- 查看态 -->
-      <div v-if="mode === 'view' && current">
+      <!-- 查看态：深色卡片（日期 + 标题 + 正文段落 + 图片网格 / 视频），无状态标签 -->
+      <div v-if="mode === 'view' && current" class="view-dark">
+        <div class="view-top">
+          <span class="view-date">{{ viewDate }}</span>
+          <span class="view-close" title="关闭" @click="dialogVisible = false">
+            <el-icon :size="18"><Close /></el-icon>
+          </span>
+        </div>
         <h2 class="view-title">{{ current.title }}</h2>
-        <div class="view-time">{{ current.updatedAt?.replace('T', ' ').slice(0, 16) }}</div>
-        <el-divider style="margin: 12px 0" />
-        <!-- 图片走 query token 加载 -->
-        <div class="view-content" v-html="renderedHtml"></div>
+        <div class="view-paras">
+          <p v-for="(p, i) in parsed.paragraphs" :key="i">{{ p }}</p>
+          <p v-if="parsed.paragraphs.length === 0" class="view-nopara">（无文字内容）</p>
+        </div>
+        <div v-if="parsed.images.length" class="view-grid">
+          <img v-for="(src, i) in parsed.images" :key="i" :src="tokenSrc(src)" class="view-thumb" loading="lazy" />
+        </div>
+        <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video">
+          <video :src="tokenSrc(src)" controls preload="metadata" class="view-video-player"></video>
+        </div>
       </div>
 
       <!-- 编辑态（新建 / 编辑共用） -->
@@ -83,7 +97,7 @@
 import '@wangeditor/editor/dist/css/style.css'
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, Plus } from '@element-plus/icons-vue'
+import { Search, Plus, Close } from '@element-plus/icons-vue'
 import { confirmBox } from '../utils/confirm'
 import { Toolbar, Editor } from '@wangeditor/editor-for-vue'
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor/editor'
@@ -144,15 +158,40 @@ const editorConfig: Partial<IEditorConfig> = {
   },
 }
 
-/** 查看态渲染：图片 URL 补当前 token（img 标签无法带请求头） */
-const renderedHtml = computed(() => {
-  if (!current.value?.contentHtml) return ''
-  const token = userStore.token || ''
-  return current.value.contentHtml.replace(
-    /src="(\/api\/file\/\d+)"/g,
-    `src="$1?token=${encodeURIComponent(token)}"`,
-  )
+/** 查看态解析：正文拆为段落文字 + 图片列表 + 视频列表（图片/视频独立网格展示） */
+const parsed = computed(() => {
+  const empty = { paragraphs: [] as string[], images: [] as string[], videos: [] as string[] }
+  if (!current.value?.contentHtml) return empty
+  const doc = new DOMParser().parseFromString(current.value.contentHtml, 'text/html')
+  const images: string[] = []
+  const videos: string[] = []
+  doc.querySelectorAll('img').forEach((n) => {
+    const src = n.getAttribute('src')
+    if (src) images.push(src)
+  })
+  doc.querySelectorAll('video').forEach((v) => {
+    const src = v.getAttribute('src') || v.querySelector('source')?.getAttribute('src')
+    if (src) videos.push(src)
+  })
+  doc.querySelectorAll('img,video').forEach((n) => n.remove())
+  let paragraphs = Array.from(doc.querySelectorAll('p,div'))
+    .map((p) => (p.textContent || '').trim())
+    .filter((t) => t)
+  if (paragraphs.length === 0) {
+    const t = (doc.body.textContent || '').trim()
+    if (t) paragraphs = [t]
+  }
+  return { paragraphs, images, videos }
 })
+
+const viewDate = computed(() => (current.value?.createdAt || current.value?.updatedAt || '').slice(0, 10))
+
+/** 图片/视频地址补 query token（媒体标签无法带请求头） */
+function tokenSrc(src: string) {
+  if (!src || src.includes('token=')) return src
+  const token = userStore.token || ''
+  return src + (src.includes('?') ? '&' : '?') + `token=${encodeURIComponent(token)}`
+}
 
 async function loadList() {
   diaries.value = await listDiaries(keyword.value || undefined)
@@ -375,26 +414,85 @@ onMounted(loadList)
   padding-top: 10px;
   padding-bottom: 10px;
 }
-/* 弹窗内查看态 */
-.view-title {
-  margin: 0;
-  font-size: 20px;
+/* 查看态深色卡片（弹窗背景同色，形如示例：日期/标题/正文/图片网格，无状态标签） */
+.diary-page :deep(.view-dark-dialog) {
+  --el-dialog-bg-color: #262537;
 }
-.view-time {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 6px;
+.diary-page :deep(.view-dark-dialog .el-dialog) {
+  background: #262537 !important;
+  border-radius: 16px;
 }
-.view-content {
-  line-height: 1.8;
+.diary-page :deep(.view-dark-dialog .el-dialog__header) {
+  display: none;
+}
+.diary-page :deep(.view-dark-dialog .el-dialog__footer) {
+  border-top: none;
+}
+.view-dark .view-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.view-dark .view-date {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 14px;
+}
+.view-dark .view-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.view-dark .view-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.view-dark .view-title {
+  margin: 6px 0 14px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
   word-break: break-word;
-  padding-right: 4px;
 }
-.view-content :deep(img) {
-  max-width: 100%;
-  border-radius: 6px;
+.view-dark .view-paras p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.88);
+  word-break: break-word;
 }
-/* 弹窗内编辑态 */
+.view-dark .view-nopara {
+  color: rgba(255, 255, 255, 0.45);
+}
+.view-dark .view-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 8px;
+  margin: 6px 0 14px;
+}
+.view-dark .view-thumb {
+  width: 100%;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  cursor: zoom-in;
+}
+.view-dark .view-video {
+  margin: 6px 0 12px;
+}
+.view-dark .view-video-player {
+  width: 100%;
+  border-radius: 10px;
+  display: block;
+  background: #000;
+}
+/* 编辑态 */
 .title-input {
   margin-bottom: 12px;
 }
