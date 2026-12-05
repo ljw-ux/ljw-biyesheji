@@ -18,8 +18,8 @@
       <el-input v-model="keyword" placeholder="搜索标题或内容关键词" clearable @input="onSearch" class="search-bar">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <!-- 日记多时限高滚动，卡头与搜索固定 -->
-      <div class="diary-scroll">
+      <!-- 日记列表自然高度，页面整体滚动 -->
+      <div>
         <el-empty v-if="diaries.length === 0" :description="keyword ? '未找到匹配日记' : '还没有日记，写一篇吧'" :image-size="80" />
         <el-row :gutter="14" v-else>
         <el-col :xs="24" :sm="12" :lg="8" v-for="d in diaries" :key="d.id">
@@ -253,14 +253,6 @@ onMounted(loadList)
 }
 .search-bar {
   margin-bottom: 14px;
-}
-/* 列表区限高：纵向滚动条常驻，横向溢出（网格负边距）裁剪不出现横向滚动条 */
-.diary-scroll {
-  max-height: calc(100vh - 340px);
-  min-height: 180px;
-  overflow-y: scroll;
-  overflow-x: hidden;
-  padding-right: 4px;
 }
 /* 日记卡片网格 */
 .diary-card {
