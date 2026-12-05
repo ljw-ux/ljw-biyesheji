@@ -38,6 +38,7 @@
       v-model="dialogVisible"
       :title="dialogTitle"
       width="700px"
+      class="diary-dialog"
       :close-on-click-modal="false"
       @closed="onDialogClosed"
     >
@@ -55,7 +56,7 @@
         <el-input v-model="form.title" placeholder="日记标题" maxlength="50" class="title-input" />
         <div class="editor-wrap">
           <Toolbar :editor="editorRef" :default-config="toolbarConfig" style="border-bottom: 1px solid #dcdfe6" />
-          <Editor v-model="form.contentHtml" :default-config="editorConfig" style="height: 380px; overflow-y: hidden"
+          <Editor v-model="form.contentHtml" :default-config="editorConfig" style="height: 240px; overflow-y: hidden"
             @on-created="onEditorCreated" />
         </div>
       </div>
@@ -307,6 +308,19 @@ onMounted(loadList)
 .diary-card:hover .diary-card-more {
   opacity: 1;
 }
+/* 弹窗整体限高：完整暴露于视口内，内容过多时 body 滚动 */
+.diary-page :deep(.diary-dialog) {
+  margin-top: 5vh;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+.diary-page :deep(.diary-dialog .el-dialog__body) {
+  flex: 1;
+  overflow-y: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
 /* 弹窗内查看态 */
 .view-title {
   margin: 0;
@@ -320,8 +334,6 @@ onMounted(loadList)
 .view-content {
   line-height: 1.8;
   word-break: break-word;
-  max-height: 430px;
-  overflow-y: auto;
   padding-right: 4px;
 }
 .view-content :deep(img) {
