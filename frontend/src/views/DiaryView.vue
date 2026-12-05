@@ -18,8 +18,8 @@
       <el-input v-model="keyword" placeholder="搜索标题或内容关键词" clearable @input="onSearch" class="search-bar">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <!-- 日记列表自然高度，页面整体滚动 -->
-      <div>
+      <!-- 列表区限高滚动，整页锁定视口 -->
+      <div class="diary-scroll">
         <el-empty v-if="diaries.length === 0" :description="keyword ? '未找到匹配日记' : '还没有日记，写一篇吧'" :image-size="80" />
         <el-row :gutter="14" v-else>
         <el-col :xs="24" :sm="12" :lg="8" v-for="d in diaries" :key="d.id">
@@ -250,6 +250,45 @@ onMounted(loadList)
 <style scoped>
 .diary-page {
   padding: 4px;
+  /* 整页锁定视口：高度=视口-顶栏60-内容区上下padding40，页面级滚动条消失 */
+  height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.diary-page :deep(.page-banner) {
+  flex-shrink: 0;
+  margin-bottom: 14px;
+}
+/* 列表卡弹性填充剩余高度 */
+.diary-page :deep(> .el-card) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.diary-page :deep(.el-card__header) {
+  flex-shrink: 0;
+}
+.diary-page :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.search-bar {
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+/* 列表区内部滚动：滑块按需出现，横向溢出裁剪 */
+.diary-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
 }
 .search-bar {
   margin-bottom: 14px;
