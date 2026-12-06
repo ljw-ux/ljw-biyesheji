@@ -67,7 +67,7 @@
             v-for="(src, i) in parsed.images"
             :key="i"
             :src="thumbSrc(src)"
-            :preview-src-list="parsed.images.map(previewSrc)"
+            :preview-src-list="parsed.images.map(tokenSrc)"
             :initial-index="i"
             fit="cover"
             lazy
@@ -236,12 +236,6 @@ function tokenSrc(src: string) {
 function thumbSrc(src: string) {
   const m = src?.match(/^\/api\/file\/(\d+)$/)
   return m ? tokenSrc(`/api/file/${m[1]}/thumb`) : tokenSrc(src)
-}
-
-/** 放大预览地址：1600px 预览图（几百 KB 级别秒开，替代几十 MB 原图） */
-function previewSrc(src: string) {
-  const m = src?.match(/^\/api\/file\/(\d+)$/)
-  return m ? tokenSrc(`/api/file/${m[1]}/preview`) : tokenSrc(src)
 }
 
 async function loadList() {
