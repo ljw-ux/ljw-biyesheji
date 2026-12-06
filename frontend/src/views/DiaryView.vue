@@ -76,8 +76,10 @@
             class="view-thumb"
           />
         </div>
-        <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video">
-          <video :src="tokenSrc(src)" controls preload="metadata" class="view-video-player"></video>
+        <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video-card" @click="openVideo(i)">
+          <!-- 封面：preload=metadata 只取首帧元数据，不下载完整视频；点击弹出大屏播放 -->
+          <video :src="tokenSrc(src)" preload="metadata" muted class="view-video-poster"></video>
+          <span class="view-video-play"><el-icon :size="34"><VideoPlay /></el-icon></span>
         </div>
       </div>
 
@@ -103,6 +105,21 @@
         </template>
       </template>
     </el-dialog>
+
+    <!-- 视频大屏播放层（仿图片 viewer：深色遮罩 + 居中播放器，关闭即销毁释放带宽） -->
+    <teleport to="body">
+      <div v-if="videoViewer !== null" class="video-viewer" @click.self="closeVideo">
+        <span class="video-viewer-close" title="关闭" @click="closeVideo">
+          <el-icon :size="26"><Close /></el-icon>
+        </span>
+        <video
+          v-if="videoViewer !== null && parsed.videos[videoViewer]"
+          :src="tokenSrc(parsed.videos[videoViewer])"
+          controls autoplay
+          class="video-viewer-player"
+        ></video>
+      </div>
+    </teleport>
   </div>
 </template>
 
@@ -198,6 +215,15 @@ const parsed = computed(() => {
 })
 
 const viewDate = computed(() => (current.value?.createdAt || current.value?.updatedAt || '').slice(0, 10))
+
+/** 视频大屏播放：索引为 null 时不渲染（关闭即卸载 video，停止下载） */
+const videoViewer = ref<number | null>(null)
+function openVideo(i: number) {
+  videoViewer.value = i
+}
+function closeVideo() {
+  videoViewer.value = null
+}
 
 /** 图片/视频地址补 query token（媒体标签无法带请求头） */
 function tokenSrc(src: string) {
@@ -512,14 +538,66 @@ onMounted(loadList)
   display: block;
   cursor: zoom-in;
 }
-.view-dark .view-video {
+.view-dark .view-video-card {
+  position: relative;
   margin: 6px 0 12px;
-}
-.view-dark .view-video-player {
-  width: 100%;
   border-radius: 10px;
-  display: block;
+  overflow: hidden;
+  cursor: pointer;
   background: #000;
+}
+.view-dark .view-video-poster {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  display: block;
+}
+.view-dark .view-video-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+  transition: background 0.15s;
+}
+.view-dark .view-video-card:hover .view-video-play {
+  background: rgba(0, 0, 0, 0.45);
+}
+/* 视频大屏播放层 */
+.video-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.video-viewer-player {
+  max-width: 90vw;
+  max-height: 88vh;
+  border-radius: 8px;
+  background: #000;
+  outline: none;
+}
+.video-viewer-close {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.video-viewer-close:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 /* 编辑态 */
 .title-input {
