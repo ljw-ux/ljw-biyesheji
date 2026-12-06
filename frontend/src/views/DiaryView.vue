@@ -62,7 +62,18 @@
           <p v-if="parsed.paragraphs.length === 0" class="view-nopara">（无文字内容）</p>
         </div>
         <div v-if="parsed.images.length" class="view-grid">
-          <img v-for="(src, i) in parsed.images" :key="i" :src="tokenSrc(src)" class="view-thumb" loading="lazy" />
+          <!-- 点击缩略图放大查看原尺寸，可左右切换 -->
+          <el-image
+            v-for="(src, i) in parsed.images"
+            :key="i"
+            :src="tokenSrc(src)"
+            :preview-src-list="parsed.images.map(tokenSrc)"
+            :initial-index="i"
+            fit="cover"
+            preview-teleported
+            hide-on-click-modal
+            class="view-thumb"
+          />
         </div>
         <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video">
           <video :src="tokenSrc(src)" controls preload="metadata" class="view-video-player"></video>
@@ -490,7 +501,6 @@ onMounted(loadList)
 .view-dark .view-thumb {
   width: 100%;
   height: 86px;
-  object-fit: cover;
   border-radius: 8px;
   display: block;
   cursor: zoom-in;
