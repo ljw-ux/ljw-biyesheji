@@ -3,6 +3,8 @@ package com.ljw.life.controller;
 import com.ljw.life.common.Result;
 import com.ljw.life.entity.FileInfo;
 import com.ljw.life.service.FileService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Map;
 
 @RestController
@@ -39,14 +42,47 @@ public class FileController {
         ));
     }
 
+    /** 原文件下载/播放：支持 HTTP Range（视频边下边播、拖动秒到），流式返回不再全量载入内存 */
     @GetMapping("/{id}")
-    public ResponseEntity<byte[]> download(@RequestAttribute("userId") Long userId,
-                                           @PathVariable Long id) {
-        FileService.LoadedFile loaded = fileService.load(userId, id);
+    public ResponseEntity<?> download(@RequestAttribute("userId") Long userId,
+                                      @PathVariable Long id,
+                                      jakarta.servlet.http.HttpServletRequest request) {
+        FileService.LoadedFileInfo lf = fileService.locate(userId, id);
+        MediaType mediaType = MediaType.parseMediaType(
+                lf.info().getContentType() == null ? "application/octet-stream" : lf.info().getContentType());
+        org.springframework.core.io.Resource resource;
+        try {
+            resource = new org.springframework.core.io.UrlResource(lf.path().toUri());
+        } catch (Exception e) {
+            throw new com.ljw.life.common.BizException("文件读取失败");
+        }
+        long contentLength;
+        try {
+            contentLength = resource.contentLength();
+        } catch (IOException e) {
+            throw new com.ljw.life.common.BizException("文件读取失败");
+        }
+        String range = request.getHeader("Range");
+        if (range != null && range.startsWith("bytes=")) {
+            java.util.List<org.springframework.http.HttpRange> ranges =
+                    org.springframework.http.HttpRange.parseRanges(range);
+            if (!ranges.isEmpty()) {
+                org.springframework.http.HttpRange r = ranges.get(0);
+                long start = r.getRangeStart(contentLength);
+                long end = r.getRangeEnd(contentLength);
+                org.springframework.core.io.support.ResourceRegion region =
+                        new org.springframework.core.io.support.ResourceRegion(resource, start, end - start + 1);
+                return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                        .contentType(mediaType)
+                        .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength)
+                        .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic())
+                        .body(region);
+            }
+        }
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(
-                        loaded.info().getContentType() == null ? "application/octet-stream" : loaded.info().getContentType()))
-                .body(loaded.bytes());
+                .contentType(mediaType)
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic())
+                .body(resource);
     }
 
     /** 缩略图（列表/详情网格用，480px jpg；点击放大仍走原图接口） */
@@ -54,6 +90,19 @@ public class FileController {
     public ResponseEntity<byte[]> thumb(@RequestAttribute("userId") Long userId,
                                         @PathVariable Long id) {
         FileService.LoadedFile loaded = fileService.thumb(userId, id);
+        boolean generated = loaded.info().getContentType() != null && loaded.info().getContentType().startsWith("image/");
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(generated ? "image/jpeg"
+                        : (loaded.info().getContentType() == null ? "application/octet-stream" : loaded.info().getContentType())))
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic())
+                .body(loaded.bytes());
+    }
+
+    /** 预览图（1600px：点击放大查看用，几百 KB 级别秒开） */
+    @GetMapping("/{id}/preview")
+    public ResponseEntity<byte[]> preview(@RequestAttribute("userId") Long userId,
+                                          @PathVariable Long id) {
+        FileService.LoadedFile loaded = fileService.preview(userId, id);
         boolean generated = loaded.info().getContentType() != null && loaded.info().getContentType().startsWith("image/");
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(generated ? "image/jpeg"
