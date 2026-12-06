@@ -65,4 +65,10 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("*")
                 .allowCredentials(true);
     }
+
+    /** 注册 ResourceRegion 序列化器：/api/file/{id} 的 Range 分片（206）响应体需要它写出 */
+    @Override
+    public void extendMessageConverters(List<org.springframework.http.converter.HttpMessageConverter<?>> converters) {
+        converters.add(new org.springframework.http.converter.ResourceRegionHttpMessageConverter());
+    }
 }

@@ -46,7 +46,8 @@ public class FileController {
     @GetMapping("/{id}")
     public ResponseEntity<?> download(@RequestAttribute("userId") Long userId,
                                       @PathVariable Long id,
-                                      jakarta.servlet.http.HttpServletRequest request) {
+                                      jakarta.servlet.http.HttpServletRequest request,
+                                      jakarta.servlet.http.HttpServletResponse resp) throws IOException {
         FileService.LoadedFileInfo lf = fileService.locate(userId, id);
         MediaType mediaType = MediaType.parseMediaType(
                 lf.info().getContentType() == null ? "application/octet-stream" : lf.info().getContentType());
@@ -70,13 +71,34 @@ public class FileController {
                 org.springframework.http.HttpRange r = ranges.get(0);
                 long start = r.getRangeStart(contentLength);
                 long end = r.getRangeEnd(contentLength);
-                org.springframework.core.io.support.ResourceRegion region =
-                        new org.springframework.core.io.support.ResourceRegion(resource, start, end - start + 1);
-                return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
-                        .contentType(mediaType)
-                        .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength)
-                        .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic())
-                        .body(region);
+                long length = end - start + 1;
+                // 直接手写响应流：绕开 ResourceRegion 消息转换器缺失问题（Spring Boot 不会自动注册该 converter）
+                resp.setStatus(HttpStatus.PARTIAL_CONTENT.value());
+                resp.setContentType(mediaType.toString());
+                resp.setHeader(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength);
+                resp.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes");
+                resp.setHeader(HttpHeaders.CACHE_CONTROL,
+                        org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic()
+                                .getHeaderValue());
+                resp.setContentLengthLong(length);
+                try (java.io.InputStream in = java.nio.file.Files.newInputStream(lf.path())) {
+                    long skipped = 0;
+                    while (skipped < start) {
+                        long n = in.skip(start - skipped);
+                        if (n <= 0) break;
+                        skipped += n;
+                    }
+                    long copied = 0;
+                    byte[] buf = new byte[64 * 1024];
+                    while (copied < length) {
+                        int n = in.read(buf, 0, (int) Math.min(buf.length, length - copied));
+                        if (n < 0) break;
+                        resp.getOutputStream().write(buf, 0, n);
+                        copied += n;
+                    }
+                    resp.getOutputStream().flush();
+                }
+                return null;
             }
         }
         return ResponseEntity.ok()
