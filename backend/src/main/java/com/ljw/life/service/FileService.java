@@ -65,48 +65,67 @@ public class FileService {
         return f;
     }
 
-    /** 读取文件内容（校验归属） */
-    public LoadedFile load(Long userId, Long fileId) {
+    /** 定位文件（校验归属），返回路径供流式读取（大文件避免一次性载入内存） */
+    public LoadedFileInfo locate(Long userId, Long fileId) {
         FileInfo f = fileMapper.findById(fileId, userId);
         if (f == null) {
             throw new BizException("文件不存在");
         }
+        Path path = Paths.get(root, f.getPath());
+        if (!Files.exists(path)) {
+            throw new BizException("文件不存在");
+        }
+        return new LoadedFileInfo(f, path);
+    }
+
+    public record LoadedFileInfo(FileInfo info, Path path) {
+    }
+
+    /** 读取文件内容（校验归属） */
+    public LoadedFile load(Long userId, Long fileId) {
+        LoadedFileInfo lf = locate(userId, fileId);
         try {
-            byte[] bytes = Files.readAllBytes(Paths.get(root, f.getPath()));
-            return new LoadedFile(f, bytes);
+            return new LoadedFile(lf.info(), Files.readAllBytes(lf.path()));
         } catch (IOException e) {
             throw new BizException("文件读取失败");
         }
     }
 
-    /** 读取缩略图（校验归属；仅图片生成 480px 缓存图，非图片/生成失败时回退原图） */
+    /** 读取缩略图（仅图片生成 480px 缓存图，非图片/生成失败时回退原图） */
     public LoadedFile thumb(Long userId, Long fileId) {
-        FileInfo f = fileMapper.findById(fileId, userId);
-        if (f == null) {
-            throw new BizException("文件不存在");
-        }
-        String contentType = f.getContentType() == null ? "" : f.getContentType();
+        return scaled(userId, fileId, 480, "thumb_");
+    }
+
+    /** 读取预览图（1600px：放大查看用，避免直接拉取几十 MB 原图） */
+    public LoadedFile preview(Long userId, Long fileId) {
+        return scaled(userId, fileId, 1600, "preview_");
+    }
+
+    /** 按宽度生成缩放版 jpg 并缓存到磁盘；非图片或失败时回退原图内容 */
+    private LoadedFile scaled(Long userId, Long fileId, int width, String prefix) {
+        LoadedFileInfo lf = locate(userId, fileId);
+        String contentType = lf.info().getContentType() == null ? "" : lf.info().getContentType();
         if (!contentType.startsWith("image/")) {
             return load(userId, fileId);
         }
-        Path original = Paths.get(root, f.getPath());
-        Path thumb = original.resolveSibling("thumb_" + original.getFileName().toString().replaceAll("(?i)\\.(png|jpe?g|gif|webp|bmp)$", "") + ".jpg");
+        Path original = lf.path();
+        Path scaled = original.resolveSibling(prefix + original.getFileName().toString().replaceAll("(?i)\\.(png|jpe?g|gif|webp|bmp)$", "") + ".jpg");
         try {
-            if (!Files.exists(thumb)) {
+            if (!Files.exists(scaled)) {
                 // 大图解码内存峰值高，串行生成避免并发 OOM；已缓存则直接读
                 synchronized (this) {
-                    if (!Files.exists(thumb)) {
+                    if (!Files.exists(scaled)) {
                         net.coobird.thumbnailator.Thumbnails.of(original.toFile())
-                                .width(480)
+                                .width(width)
                                 .outputQuality(0.8)
                                 .outputFormat("jpg")
-                                .toFile(thumb.toFile());
+                                .toFile(scaled.toFile());
                     }
                 }
             }
-            return new LoadedFile(f, Files.readAllBytes(thumb));
+            return new LoadedFile(lf.info(), Files.readAllBytes(scaled));
         } catch (Exception e) {
-            log.warn("生成缩略图失败 fileId={}，回退原图: {}", fileId, e.getMessage());
+            log.warn("生成缩放图失败 fileId={} width={}，回退原图: {}", fileId, width, e.getMessage());
             return load(userId, fileId);
         }
     }
