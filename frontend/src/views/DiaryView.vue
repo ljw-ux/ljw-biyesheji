@@ -45,6 +45,7 @@
       :class="{ 'view-dark-dialog': mode === 'view' }"
       :show-header="mode !== 'view'"
       :close-on-click-modal="false"
+      @opened="onDialogOpened"
       @closed="onDialogClosed"
     >
       <!-- 查看态：深色卡片（日期 + 标题 + 正文段落 + 图片网格 / 视频），无状态标签 -->
@@ -278,7 +279,19 @@ function onEditorCreated(editor: IDomEditor) {
   try {
     editor.focus()
   } catch {
-    // 弹窗动画未完成时聚焦失败可忽略，用户点击正文后即恢复
+    // 弹窗动画未完成时聚焦失败可忽略，onDialogOpened 会再次聚焦兜底
+  }
+}
+
+/** 弹窗动画结束后再次聚焦（确保选区建立，上传菜单可用） */
+function onDialogOpened() {
+  const editor = editorRef.value
+  if (mode.value === 'edit' && editor) {
+    try {
+      editor.focus()
+    } catch {
+      // 忽略聚焦异常
+    }
   }
 }
 
