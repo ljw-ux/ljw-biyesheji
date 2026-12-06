@@ -1,11 +1,14 @@
 package com.ljw.life.config;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.time.Duration;
 import java.util.List;
 
 @Configuration
@@ -29,6 +32,23 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/auth/login", "/api/auth/register", "/api/agent/**", "/error")
                 .excludePathPatterns(SPA_PAGES)
                 .excludePathPatterns("/assets/**", "/favicon.ico");
+        // HTML 入口禁缓存：保证发新版后浏览器立即拿到新 index（assets 带 hash 由 365 天缓存加速）
+        registry.addInterceptor(new org.springframework.web.servlet.HandlerInterceptor() {
+            @Override
+            public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                                     jakarta.servlet.http.HttpServletResponse response, Object handler) {
+                response.setHeader("Cache-Control", "no-cache");
+                return true;
+            }
+        }).addPathPatterns(SPA_PAGES);
+    }
+
+    /** 带内容 hash 的静态资源缓存一年，二次访问不再重新下载大体积 JS/CSS */
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/assets/**")
+                .addResourceLocations("classpath:/static/assets/")
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic());
     }
 
     /** SPA 路由兜底：单段无点路径（页面路由）forward 到 index.html，解决刷新 404 */
