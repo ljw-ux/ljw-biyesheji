@@ -79,6 +79,38 @@ public class FileService {
         }
     }
 
+    /** 读取缩略图（校验归属；仅图片生成 480px 缓存图，非图片/生成失败时回退原图） */
+    public LoadedFile thumb(Long userId, Long fileId) {
+        FileInfo f = fileMapper.findById(fileId, userId);
+        if (f == null) {
+            throw new BizException("文件不存在");
+        }
+        String contentType = f.getContentType() == null ? "" : f.getContentType();
+        if (!contentType.startsWith("image/")) {
+            return load(userId, fileId);
+        }
+        Path original = Paths.get(root, f.getPath());
+        Path thumb = original.resolveSibling("thumb_" + original.getFileName().toString().replaceAll("(?i)\\.(png|jpe?g|gif|webp|bmp)$", "") + ".jpg");
+        try {
+            if (!Files.exists(thumb)) {
+                // 大图解码内存峰值高，串行生成避免并发 OOM；已缓存则直接读
+                synchronized (this) {
+                    if (!Files.exists(thumb)) {
+                        net.coobird.thumbnailator.Thumbnails.of(original.toFile())
+                                .width(480)
+                                .outputQuality(0.8)
+                                .outputFormat("jpg")
+                                .toFile(thumb.toFile());
+                    }
+                }
+            }
+            return new LoadedFile(f, Files.readAllBytes(thumb));
+        } catch (Exception e) {
+            log.warn("生成缩略图失败 fileId={}，回退原图: {}", fileId, e.getMessage());
+            return load(userId, fileId);
+        }
+    }
+
     public record LoadedFile(FileInfo info, byte[] bytes) {
     }
 }

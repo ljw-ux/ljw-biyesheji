@@ -48,4 +48,17 @@ public class FileController {
                         loaded.info().getContentType() == null ? "application/octet-stream" : loaded.info().getContentType()))
                 .body(loaded.bytes());
     }
+
+    /** 缩略图（列表/详情网格用，480px jpg；点击放大仍走原图接口） */
+    @GetMapping("/{id}/thumb")
+    public ResponseEntity<byte[]> thumb(@RequestAttribute("userId") Long userId,
+                                        @PathVariable Long id) {
+        FileService.LoadedFile loaded = fileService.thumb(userId, id);
+        boolean generated = loaded.info().getContentType() != null && loaded.info().getContentType().startsWith("image/");
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(generated ? "image/jpeg"
+                        : (loaded.info().getContentType() == null ? "application/octet-stream" : loaded.info().getContentType())))
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic())
+                .body(loaded.bytes());
+    }
 }

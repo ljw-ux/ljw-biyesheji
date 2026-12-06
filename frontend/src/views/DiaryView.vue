@@ -62,14 +62,15 @@
           <p v-if="parsed.paragraphs.length === 0" class="view-nopara">（无文字内容）</p>
         </div>
         <div v-if="parsed.images.length" class="view-grid">
-          <!-- 点击缩略图放大查看原尺寸，可左右切换 -->
+          <!-- 缩略图走后端 480px 缩略图接口 + 懒加载；点击放大查看原图，可左右切换 -->
           <el-image
             v-for="(src, i) in parsed.images"
             :key="i"
-            :src="tokenSrc(src)"
+            :src="thumbSrc(src)"
             :preview-src-list="parsed.images.map(tokenSrc)"
             :initial-index="i"
             fit="cover"
+            lazy
             preview-teleported
             hide-on-click-modal
             class="view-thumb"
@@ -203,6 +204,12 @@ function tokenSrc(src: string) {
   if (!src || src.includes('token=')) return src
   const token = userStore.token || ''
   return src + (src.includes('?') ? '&' : '?') + `token=${encodeURIComponent(token)}`
+}
+
+/** 缩略图地址：本系统文件改走后端 480px 缩略图接口（避免原图几十 MB 直接当小图加载） */
+function thumbSrc(src: string) {
+  const m = src?.match(/^\/api\/file\/(\d+)$/)
+  return m ? tokenSrc(`/api/file/${m[1]}/thumb`) : tokenSrc(src)
 }
 
 async function loadList() {
