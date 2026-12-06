@@ -274,6 +274,12 @@ async function removeDiary() {
 
 function onEditorCreated(editor: IDomEditor) {
   editorRef.value = editor
+  // 自动聚焦建立选区：无选区时 wangEditor 的上传/插入类菜单为 disabled
+  try {
+    editor.focus()
+  } catch {
+    // 弹窗动画未完成时聚焦失败可忽略，用户点击正文后即恢复
+  }
 }
 
 // 弹窗关闭：复位查看态并销毁富文本实例（edit 态的 Editor 随 v-if 卸载）
@@ -414,14 +420,7 @@ onMounted(loadList)
   padding-top: 10px;
   padding-bottom: 10px;
 }
-/* 查看态深色卡片（弹窗背景同色，形如示例：日期/标题/正文/图片网格，无状态标签） */
-.diary-page :deep(.view-dark-dialog) {
-  --el-dialog-bg-color: #262537;
-}
-.diary-page :deep(.view-dark-dialog .el-dialog) {
-  background: #262537 !important;
-  border-radius: 16px;
-}
+/* 查看态弹窗（白底卡片：日期/标题/正文/图片网格，无状态标签） */
 .diary-page :deep(.view-dark-dialog .el-dialog__header) {
   display: none;
 }
@@ -434,7 +433,7 @@ onMounted(loadList)
   justify-content: space-between;
 }
 .view-dark .view-date {
-  color: rgba(255, 255, 255, 0.55);
+  color: #909399;
   font-size: 14px;
 }
 .view-dark .view-close {
@@ -444,30 +443,30 @@ onMounted(loadList)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.7);
+  color: #909399;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 .view-dark .view-close:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: #f2f3f7;
+  color: #303133;
 }
 .view-dark .view-title {
   margin: 6px 0 14px;
   font-size: 22px;
   font-weight: 700;
-  color: #fff;
+  color: #303133;
   word-break: break-word;
 }
 .view-dark .view-paras p {
   margin: 0 0 10px;
   font-size: 14px;
   line-height: 1.9;
-  color: rgba(255, 255, 255, 0.88);
+  color: #606266;
   word-break: break-word;
 }
 .view-dark .view-nopara {
-  color: rgba(255, 255, 255, 0.45);
+  color: #c0c4cc;
 }
 .view-dark .view-grid {
   display: grid;
