@@ -13,11 +13,14 @@ import java.util.List;
 @Mapper
 public interface HealthRecordMapper {
 
-    /** 每日一条：upsert 更新当日打卡 */
-    @Insert("INSERT INTO health_record(user_id, record_date, exercise_minutes, sleep_hours, mood_level, diet_note) " +
-            "VALUES(#{userId}, #{recordDate}, #{exerciseMinutes}, #{sleepHours}, #{moodLevel}, #{dietNote}) " +
+    /** 每日一条：upsert 更新当日打卡（exerciseMinutes 由服务层用运动明细合计回填） */
+    @Insert("INSERT INTO health_record(user_id, record_date, exercise_minutes, sleep_hours, mood_level, diet_note, " +
+            "exercises, diet, mood_tag, mood_note, bed_time, wake_time) " +
+            "VALUES(#{userId}, #{recordDate}, #{exerciseMinutes}, #{sleepHours}, #{moodLevel}, #{dietNote}, " +
+            "#{exercises}, #{diet}, #{moodTag}, #{moodNote}, #{bedTime}, #{wakeTime}) " +
             "ON DUPLICATE KEY UPDATE exercise_minutes = #{exerciseMinutes}, sleep_hours = #{sleepHours}, " +
-            "mood_level = #{moodLevel}, diet_note = #{dietNote}")
+            "mood_level = #{moodLevel}, diet_note = #{dietNote}, exercises = #{exercises}, diet = #{diet}, " +
+            "mood_tag = #{moodTag}, mood_note = #{moodNote}, bed_time = #{bedTime}, wake_time = #{wakeTime}")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int upsert(HealthRecord r);
 

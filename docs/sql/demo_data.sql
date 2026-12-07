@@ -85,14 +85,46 @@ BEGIN
                       d, CONCAT(d,' 15:00:00'));
       END CASE;
     END IF;
-    -- 健康：近 45 天 75% 打卡
+    -- 健康：近 45 天 75% 打卡（含运动明细/三餐饮食/心情标签/睡眠起止时间）
     IF i < 45 AND RAND() < 0.75 THEN
-      INSERT INTO health_record(user_id,record_date,exercise_minutes,sleep_hours,mood_level,diet_note,created_at)
+      SET @ex_min := ELT(1+FLOOR(RAND()*4), 0, 20, 30, 45);
+      SET @exercises := NULL;
+      SET @ex_add := 0;
+      -- 运动明细 JSON：70% 概率带 1-2 项（exercise_minutes = 明细合计）
+      IF @ex_min > 0 THEN
+        SET @ex_min := CAST(@ex_min AS UNSIGNED);
+        SET @pick := RAND();
+        IF @pick < 0.4 THEN
+          SET @exercises := JSON_ARRAY(JSON_OBJECT('name','慢跑','minutes',@ex_min));
+        ELSEIF @pick < 0.7 THEN
+          SET @exercises := JSON_ARRAY(JSON_OBJECT('name','力量训练','minutes',@ex_min),
+                                       JSON_OBJECT('name','跳绳','minutes',15));
+          SET @ex_add := 15;
+        ELSE
+          SET @exercises := JSON_ARRAY(JSON_OBJECT('name','羽毛球','minutes',@ex_min));
+        END IF;
+      END IF;
+      SET @mood := ELT(1+FLOOR(RAND()*4), 3, 4, 4, 5);
+      SET @diet := JSON_OBJECT('breakfast', JSON_ARRAY(ELT(1+FLOOR(RAND()*4),'包子豆浆','鸡蛋牛奶','肠粉','燕麦粥')),
+                               'lunch', JSON_ARRAY(ELT(1+FLOOR(RAND()*4),'米饭青菜','红烧肉米饭','牛肉面','食堂套餐')),
+                               'dinner', JSON_ARRAY(ELT(1+FLOOR(RAND()*3),'面条','轻食沙拉','米饭小炒')),
+                               'snack', IF(RAND() < 0.35, JSON_ARRAY('苹果'), JSON_ARRAY()));
+      SET @mood_tag := IF(@mood >= 4, '开心', '平静');
+      SET @bed := ELT(1+FLOOR(RAND()*4), '23:00:00', '23:30:00', '00:00:00', NULL);
+      SET @wake := ELT(1+FLOOR(RAND()*4), '07:00:00', '07:30:00', '08:00:00', NULL);
+      INSERT INTO health_record(user_id,record_date,exercise_minutes,sleep_hours,mood_level,diet_note,
+        exercises,diet,mood_tag,mood_note,bed_time,wake_time,created_at)
       VALUES (1, d,
-        ELT(1+FLOOR(RAND()*4), 0, 20, 30, 45),
+        @ex_min + @ex_add,
         ROUND(6.2 + RAND()*1.6, 1),
-        ELT(1+FLOOR(RAND()*4), 3, 4, 4, 5),
+        @mood,
         ELT(1+FLOOR(RAND()*5),'三餐规律','早餐没吃','外卖偏多','清淡饮食','晚上加餐了'),
+        @exercises,
+        @diet,
+        @mood_tag,
+        IF(@mood <= 3, '最近有点忙，需要好好休息', NULL),
+        @bed,
+        @wake,
         CONCAT(d,' 22:00:00'));
     END IF;
     SET i = i - 1;
