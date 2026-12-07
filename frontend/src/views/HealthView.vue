@@ -102,9 +102,10 @@
           </div>
           <div class="heatmap-grid">
             <div v-for="cell in calendarCells" :key="cell.key" class="hm-cell"
-              :class="{ empty: !cell.date, filled: !!cell.record }"
+              :class="{ empty: !cell.date, filled: !!cell.record, clickable: !!cell.date }"
               :style="cell.record ? { background: heatColor(cell.record) } : {}"
-              :title="cell.record ? `${cell.date}：${daySummary(cell.record)}` : cell.date || ''">
+              :title="cell.record ? `${cell.date}：${daySummary(cell.record)}` : cell.date || ''"
+              @click="cell.date && openDayDetail(cell.date)">
               <span class="hm-day">{{ cell.date ? Number(cell.date.slice(8)) : '' }}</span>
               <span v-if="cell.record" class="hm-icon">
                 {{ (cell.record.exerciseMinutes ?? 0) > 0 ? '🏃' : '' }}{{ cell.record.moodLevel && cell.record.moodLevel >= 4 ? '😊' : '' }}
@@ -118,32 +119,65 @@
           </div>
         </el-card>
 
-        <!-- 最近记录 -->
-        <el-card shadow="never" style="margin-top: 16px">
-          <template #header><b>最近 7 天记录</b></template>
-          <el-table :data="recentRecords" size="small" style="width: 100%">
-            <el-table-column prop="recordDate" label="日期" width="100">
-              <template #default="{ row }">{{ row.recordDate?.slice(5) }}</template>
-            </el-table-column>
-            <el-table-column label="运动" min-width="150">
-              <template #default="{ row }">{{ exerciseSummary(row.exercises) || ((row.exerciseMinutes ?? 0) + ' 分钟') }}</template>
-            </el-table-column>
-            <el-table-column label="睡眠" width="80">
-              <template #default="{ row }">{{ row.sleepHours != null ? formatDuration(Math.round(row.sleepHours * 60)) : '-' }}</template>
-            </el-table-column>
-            <el-table-column label="心情" width="130">
-              <template #default="{ row }">
-                <el-rate :model-value="row.moodLevel" disabled size="small" />
-                <span v-if="row.moodTag" class="mood-tag-mini">{{ row.moodTag }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="饮食" min-width="150">
-              <template #default="{ row }">{{ dietSummary(row.diet) || row.dietNote || '-' }}</template>
-            </el-table-column>
-          </el-table>
-        </el-card>
       </el-col>
     </el-row>
+
+    <!-- 当日打卡详情弹窗 -->
+    <el-dialog v-model="dayDetailVisible" :title="`${dayDetailDate} 打卡详情`" width="420px">
+      <template v-if="dayDetail">
+        <div class="sec-title">
+          <el-icon><Stopwatch /></el-icon>
+          <span>运动</span>
+        </div>
+        <div v-if="detailExercises.length > 0" class="dt-ex-list">
+          <div v-for="(ex, i) in detailExercises" :key="i" class="dt-ex-row">
+            <span>{{ ex.name }}</span>
+            <span class="dt-ex-min">{{ ex.minutes }} 分钟</span>
+          </div>
+        </div>
+        <div v-else class="zero-tip">{{ (dayDetail.exerciseMinutes ?? 0) > 0 ? `共 ${dayDetail.exerciseMinutes} 分钟` : '未运动' }}</div>
+
+        <div class="sec-title">
+          <el-icon><Food /></el-icon>
+          <span>饮食</span>
+        </div>
+        <div class="dt-meal-list">
+          <div v-for="meal in MEALS" :key="meal.key" class="dt-meal-row">
+            <span class="dt-meal-label">{{ meal.label }}</span>
+            <span v-if="detailDiet[meal.key].length > 0" class="dt-meal-tags">
+              <el-tag v-for="food in detailDiet[meal.key]" :key="food" size="small" type="success" effect="plain">{{ food }}</el-tag>
+            </span>
+            <span v-else class="dt-none">没记录</span>
+          </div>
+        </div>
+        <div v-if="dayDetail.dietNote" class="dt-note">总评：{{ dayDetail.dietNote }}</div>
+
+        <div class="sec-title">
+          <el-icon><Moon /></el-icon>
+          <span>睡眠</span>
+        </div>
+        <div class="dt-sleep">
+          <template v-if="dayDetail.bedTime || dayDetail.wakeTime">
+            就寝 {{ dayDetail.bedTime?.slice(0, 5) || '-' }} ~ 起床 {{ dayDetail.wakeTime?.slice(0, 5) || '-' }}
+          </template>
+          <template v-else>未记录起止时间</template>
+          <span class="dt-sleep-hours">
+            {{ dayDetail.sleepHours != null ? `时长 ${formatDuration(Math.round(dayDetail.sleepHours * 60))}` : '' }}
+          </span>
+        </div>
+
+        <div class="sec-title">
+          <el-icon><Sunny /></el-icon>
+          <span>心情</span>
+        </div>
+        <div class="dt-mood">
+          <el-rate :model-value="dayDetail.moodLevel" disabled size="small" />
+          <el-tag v-if="dayDetail.moodTag" size="small" effect="plain">{{ dayDetail.moodTag }}</el-tag>
+        </div>
+        <div v-if="dayDetail.moodNote" class="dt-note">{{ dayDetail.moodNote }}</div>
+      </template>
+      <el-empty v-else description="这一天没有打卡记录" :image-size="80" />
+    </el-dialog>
   </div>
 </template>
 
@@ -151,7 +185,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CircleCloseFilled, Food, Moon, Stopwatch, Sunny } from '@element-plus/icons-vue'
-import { checkIn, getToday, listMonth, listRecent, parseDiet, parseExercises,
+import { checkIn, getToday, listMonth, parseDiet, parseExercises,
   exerciseSummary, type DietMap, type ExerciseItem, type HealthRecord } from '../api/health'
 
 // 本地时区"今天"（不能用 toISOString，UTC 会导致凌晨 0-8 点记到昨天）
@@ -163,8 +197,14 @@ const calendarMonth = ref(currentMonth)
 
 const todayRecord = ref<HealthRecord | null>(null)
 const monthRecords = ref<HealthRecord[]>([])
-const recentRecords = ref<HealthRecord[]>([])
 const saving = ref(false)
+
+// 当日打卡详情弹窗（点击日历日期触发）
+const dayDetailVisible = ref(false)
+const dayDetailDate = ref('')
+const dayDetail = ref<HealthRecord | null>(null)
+const detailExercises = computed(() => parseExercises(dayDetail.value?.exercises))
+const detailDiet = computed(() => parseDiet(dayDetail.value?.diet))
 
 // 三餐分区定义
 const MEALS = [
@@ -325,8 +365,14 @@ async function loadAll() {
   if (t.record) {
     fillForm(t.record)
   }
-  recentRecords.value = await listRecent(7)
   await loadMonth()
+}
+
+/** 点击日历日期：弹出当天打卡详情 */
+function openDayDetail(date: string) {
+  dayDetailDate.value = date
+  dayDetail.value = monthRecords.value.find((r) => r.recordDate.slice(0, 10) === date) ?? null
+  dayDetailVisible.value = true
 }
 
 async function saveCheckIn() {
@@ -526,6 +572,14 @@ onMounted(loadAll)
   font-size: 13px;
   color: #606266;
 }
+/* 有日期的格子可点击查看当日详情 */
+.hm-cell.clickable {
+  cursor: pointer;
+}
+.hm-cell.clickable:hover {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -1px;
+}
 .hm-cell.empty {
   background: transparent;
 }
@@ -547,5 +601,71 @@ onMounted(loadAll)
   border-radius: 3px;
   margin-right: 4px;
   vertical-align: middle;
+}
+/* 当日详情弹窗 */
+.dt-ex-list {
+  margin-top: 6px;
+}
+.dt-ex-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-regular);
+  padding: 4px 2px;
+  border-bottom: 1px dashed #ebeef5;
+}
+.dt-ex-row:last-child {
+  border-bottom: none;
+}
+.dt-ex-min {
+  color: var(--text-secondary);
+}
+.dt-meal-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dt-meal-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+.dt-meal-label {
+  width: 34px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.dt-meal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dt-none {
+  color: #c0c4cc;
+}
+.dt-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--page-bg);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.dt-sleep {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-regular);
+}
+.dt-sleep-hours {
+  margin-left: 10px;
+  color: var(--text-secondary);
+}
+.dt-mood {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>
