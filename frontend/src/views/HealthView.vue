@@ -147,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CircleCloseFilled, Food, Moon, Stopwatch, Sunny } from '@element-plus/icons-vue'
 import { checkIn, getToday, listMonth, listRecent, parseDiet, parseExercises,
@@ -211,6 +211,13 @@ function autoSleepHours(): number | undefined {
   if (minutes <= 0) minutes += 24 * 60
   return Math.round((minutes / 60) * 10) / 10
 }
+
+// 就寝+起床都填时，前端即时同步自动算出的时长（后端入库也会覆盖计算，保持显示与实际一致）
+watch([bedTimeStr, wakeTimeStr], () => {
+  if (bedTimeStr.value && wakeTimeStr.value) {
+    form.sleepHours = autoSleepHours()
+  }
+})
 
 function addExercise() {
   form.exercises.push({ name: '', minutes: 30 })
