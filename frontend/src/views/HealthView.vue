@@ -189,7 +189,7 @@ const form = reactive<{
   exercises: [],
   diet: { breakfast: [], lunch: [], dinner: [], snack: [] },
   dietNote: '',
-  sleepHours: 7,
+  sleepHours: 0,
   moodLevel: 3,
   moodTag: '',
   moodNote: '',
@@ -311,7 +311,7 @@ function fillForm(r: HealthRecord) {
   form.exercises = parseExercises(r.exercises).map((e) => ({ ...e }))
   form.diet = parseDiet(r.diet)
   form.dietNote = r.dietNote ?? ''
-  form.sleepHours = r.sleepHours ?? undefined
+  form.sleepHours = r.sleepHours ?? 0
   form.moodLevel = r.moodLevel ?? 3
   form.moodTag = r.moodTag ?? ''
   form.moodNote = r.moodNote ?? ''
