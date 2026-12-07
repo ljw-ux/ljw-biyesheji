@@ -36,16 +36,18 @@
             <el-icon><Food /></el-icon>
             <span>饮食</span>
           </div>
-          <div v-for="meal in MEALS" :key="meal.key" class="meal-row">
-            <span class="meal-label">{{ meal.label }}</span>
-            <span class="meal-tags">
-              <el-tag v-for="(food, i) in form.diet[meal.key]" :key="i" closable size="small"
-                @close="form.diet[meal.key].splice(i, 1)">{{ food }}</el-tag>
-              <el-input v-model="mealInput[meal.key]" size="small" class="meal-input"
-                :placeholder="form.diet[meal.key].length ? '继续添加' : meal.placeholder"
-                @keyup.enter="addFood(meal.key)" />
-              <el-button v-if="mealInput[meal.key]" size="small" text type="primary" @click="addFood(meal.key)">添加</el-button>
-            </span>
+          <div class="meal-grid">
+            <div v-for="meal in MEALS" :key="meal.key" class="meal-row">
+              <span class="meal-label">{{ meal.label }}</span>
+              <span class="meal-tags">
+                <el-tag v-for="(food, i) in form.diet[meal.key]" :key="i" closable size="small"
+                  @close="form.diet[meal.key].splice(i, 1)">{{ food }}</el-tag>
+                <el-input v-model="mealInput[meal.key]" size="small" class="meal-input"
+                  :placeholder="form.diet[meal.key].length ? '继续添加' : meal.placeholder"
+                  @keyup.enter="addFood(meal.key)" />
+                <el-button v-if="mealInput[meal.key]" size="small" text type="primary" @click="addFood(meal.key)">添加</el-button>
+              </span>
+            </div>
           </div>
           <el-input v-model="form.dietNote" placeholder="今日饮食总评（可选），如 少油少盐、下午喝了奶茶" maxlength="50" style="margin-top: 6px" />
 
@@ -90,7 +92,7 @@
 
       <!-- 打卡日历热力 -->
       <el-col :xs="24" :lg="12">
-        <el-card shadow="never">
+        <el-card shadow="never" class="calendar-card">
           <template #header><b>打卡日历（{{ calendarMonth }}）</b></template>
           <div class="heatmap-head">
             <el-button size="small" @click="changeMonth(-1)">&lt; 上月</el-button>
@@ -408,6 +410,14 @@ onMounted(loadAll)
 </script>
 
 <style scoped>
+/* 左右两列卡片高度齐平：col 等高（el-row 本身是 flex），卡片拉满列高 */
+.health-page > .el-row > .el-col {
+  display: flex;
+}
+.checkin-card,
+.calendar-card {
+  width: 100%;
+}
 .checkin-card :deep(.el-card__body) {
   padding-top: 14px;
 }
@@ -460,11 +470,17 @@ onMounted(loadAll)
   color: #909399;
 }
 /* 饮食三餐行 */
+/* 饮食 2×2 网格（早/午 + 晚/加餐 两两并排） */
+.meal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
 .meal-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 .meal-label {
   width: 38px;
@@ -481,7 +497,9 @@ onMounted(loadAll)
   flex: 1;
 }
 .meal-input {
-  width: 180px;
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
 }
 /* 睡眠行 */
 .sleep-row {
