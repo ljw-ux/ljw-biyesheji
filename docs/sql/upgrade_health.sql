@@ -43,3 +43,11 @@ SET @sql := IF(@exists = 0,
   'ALTER TABLE health_record ADD COLUMN wake_time TIME NULL COMMENT ''起床时间''',
   'SELECT 1');
 PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- sleep_hours 精度升级 1 位 → 2 位小数（分钟级精度，前端可还原为 X小时Y分钟）
+SET @exists := (SELECT COUNT(*) FROM information_schema.columns
+  WHERE table_schema='life_manager' AND table_name='health_record' AND column_name='sleep_hours' AND column_type='decimal(3,1)');
+SET @sql := IF(@exists > 0,
+  'ALTER TABLE health_record MODIFY sleep_hours DECIMAL(4,2) NULL COMMENT ''睡眠小时数''',
+  'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;

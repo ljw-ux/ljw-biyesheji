@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS health_checkin (
   user_id         BIGINT NOT NULL,
   record_date     DATE NOT NULL,
   exercise_minutes INT DEFAULT 0 COMMENT '运动分钟',
-  sleep_hours     DECIMAL(3,1) COMMENT '睡眠小时',
+  sleep_hours     DECIMAL(4,2) COMMENT '睡眠小时数',
   mood_score      TINYINT COMMENT '心情1-5',
   diet_note       VARCHAR(200) COMMENT '饮食备注',
   created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,

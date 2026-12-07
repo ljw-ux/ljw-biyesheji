@@ -60,8 +60,9 @@
             <span class="sleep-label">起床</span>
             <el-time-select v-model="wakeTimeStr" start="00:00" step="00:10" end="23:50" placeholder="选择" clearable class="sleep-time" />
             <span class="sleep-label">时长</span>
-            <el-input-number v-model="form.sleepHours" :min="0" :max="24" :step="0.5" :precision="1"
-              :disabled="sleepAuto" controls-position="right" class="sleep-hours" />
+            <el-input-number v-if="!sleepAuto" v-model="form.sleepHours" :min="0" :max="24" :step="0.5"
+              :precision="1" controls-position="right" class="sleep-hours" />
+            <div v-else class="sleep-hours-text">{{ formatDuration(sleepMinutes ?? 0) }}</div>
             <span v-if="sleepAuto" class="sleep-auto">已自动计算</span>
           </div>
 
@@ -128,7 +129,7 @@
               <template #default="{ row }">{{ exerciseSummary(row.exercises) || ((row.exerciseMinutes ?? 0) + ' 分钟') }}</template>
             </el-table-column>
             <el-table-column label="睡眠" width="80">
-              <template #default="{ row }">{{ row.sleepHours ?? '-' }} 小时</template>
+              <template #default="{ row }">{{ row.sleepHours != null ? formatDuration(Math.round(row.sleepHours * 60)) : '-' }}</template>
             </el-table-column>
             <el-table-column label="心情" width="130">
               <template #default="{ row }">
@@ -201,20 +202,33 @@ const wakeTimeStr = ref<string | null>(null)
 const totalMinutes = computed(() =>
   form.exercises.reduce((sum, e) => sum + (e.minutes || 0), 0))
 
-/** 就寝+起床都填时自动算时长（跨夜按次日起床处理） */
-const sleepAuto = computed(() => !!(bedTimeStr.value && wakeTimeStr.value))
-function autoSleepHours(): number | undefined {
-  if (!bedTimeStr.value || !wakeTimeStr.value) return undefined
+/** 就寝+起床算出的睡眠分钟数（null = 未同时填写，走手动模式） */
+const sleepMinutes = computed<number | null>(() => {
+  if (!bedTimeStr.value || !wakeTimeStr.value) return null
   const [bh, bm] = bedTimeStr.value.split(':').map(Number)
   const [wh, wm] = wakeTimeStr.value.split(':').map(Number)
   let minutes = (wh * 60 + wm) - (bh * 60 + bm)
   if (minutes <= 0) minutes += 24 * 60
-  return Math.round((minutes / 60) * 10) / 10
+  return minutes
+})
+
+/** 自动模式：就寝+起床都填（跨夜按次日起床处理） */
+const sleepAuto = computed(() => sleepMinutes.value !== null)
+function autoSleepHours(): number | undefined {
+  return sleepMinutes.value == null ? undefined : Math.round(sleepMinutes.value / 6) / 10
+}
+
+/** 时长展示格式：X小时Y分钟，不足 1 小时只显示 Y 分钟 */
+function formatDuration(totalMinutes: number): string {
+  const h = Math.floor(totalMinutes / 60)
+  const m = totalMinutes % 60
+  if (h === 0) return `${m}分钟`
+  return m === 0 ? `${h}小时` : `${h}小时${m}分钟`
 }
 
 // 就寝+起床都填时，前端即时同步自动算出的时长（后端入库也会覆盖计算，保持显示与实际一致）
-watch([bedTimeStr, wakeTimeStr], () => {
-  if (bedTimeStr.value && wakeTimeStr.value) {
+watch(sleepMinutes, (m) => {
+  if (m !== null) {
     form.sleepHours = autoSleepHours()
   }
 })
@@ -240,7 +254,7 @@ function daySummary(r: HealthRecord): string {
   const parts: string[] = []
   const ex = exerciseSummary(r.exercises)
   parts.push(ex ? `运动 ${ex}` : '未运动')
-  if (r.sleepHours) parts.push(`睡眠 ${r.sleepHours}h`)
+  if (r.sleepHours) parts.push(`睡眠 ${formatDuration(Math.round(r.sleepHours * 60))}`)
   const diet = dietSummary(r.diet)
   if (diet) parts.push(`饮食 ${diet}`)
   if (r.moodLevel) parts.push(`心情 ${r.moodLevel}分${r.moodTag ? `（${r.moodTag}）` : ''}`)
@@ -439,6 +453,20 @@ onMounted(loadAll)
 }
 .sleep-hours {
   width: 110px;
+}
+/* 自动计算时的只读时长展示（X小时Y分钟） */
+.sleep-hours-text {
+  min-width: 110px;
+  height: 32px;
+  line-height: 30px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  font-size: 14px;
+  color: var(--text-regular);
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--el-border-radius-base);
+  white-space: nowrap;
 }
 .sleep-auto {
   font-size: 12px;

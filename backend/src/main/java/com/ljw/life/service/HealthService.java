@@ -166,14 +166,14 @@ public class HealthService {
         }
     }
 
-    /** 就寝+起床算睡眠时长：跨夜（bed ≥ wake）按次日起床处理，保留 1 位小数 */
+    /** 就寝+起床算睡眠时长：跨夜（bed ≥ wake）按次日起床处理，保留 2 位小数（分钟级精度，前端可无损还原为 X小时Y分钟） */
     private BigDecimal computeSleepHours(LocalTime bed, LocalTime wake) {
         long minutes = Duration.between(bed, wake).toMinutes();
         if (minutes <= 0) {
             minutes += 24 * 60;
         }
         return BigDecimal.valueOf(minutes)
-                .divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
     }
 
     public HealthRecord getToday(Long userId) {
