@@ -12,6 +12,9 @@ server:
 spring:
   application:
     name: life-backend
+  # 本地敏感配置（邮箱授权码/数据库密码等）：不入 Git，见 .gitignore
+  config:
+    import: optional:classpath:application-local.yml
   task:
     scheduling:
       pool:
@@ -19,7 +22,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/life_manager?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:ljw123456}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
   data:
     redis:
@@ -31,6 +34,18 @@ spring:
       # 素材图片/视频可达百 MB：放宽单文件与整请求限制
       max-file-size: 500MB
       max-request-size: 500MB
+  mail:
+    # QQ 邮箱 SMTP：password 填授权码（非登录密码）；账号/授权码通过环境变量或 application-local.yml 注入
+    # 未配置时邮件发送会静默失败降级，不影响站内通知
+    host: smtp.qq.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_AUTH_CODE:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
 
 mybatis:
   configuration:
@@ -43,10 +58,15 @@ logging:
 
 life:
   jwt:
-    secret: life-manager-jwt-secret-2026-ljw-0123456789abcdef-change-me
+    # 通过环境变量或 application-local.yml 注入；未配置时使用本地默认值（生产环境必须更换）
+    secret: ${JWT_SECRET:life-manager-jwt-secret-2026-ljw-0123456789abcdef-change-me}
     expire-hours: 72
   ai:
     base-url: ${AI_SERVICE_URL:http://localhost:8100}
   service-token: ${SERVICE_TOKEN:life-service-token-2026}
   file:
     root: ${FILE_ROOT:D:/life-files}
+  mail:
+    # 邮件推送总开关：已配置 QQ SMTP 授权码，启用真实发送
+    enabled: true
+    from-name: 个人生活管理系统

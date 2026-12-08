@@ -26,22 +26,34 @@ public interface ExpenseRecordMapper {
     @Select("SELECT * FROM expense_record WHERE id = #{id} AND user_id = #{userId}")
     ExpenseRecord findById(Long id, Long userId);
 
-    @Select("<script>SELECT * FROM expense_record WHERE user_id = #{userId}" +
-            "<if test='month != null'> AND DATE_FORMAT(record_date, '%Y-%m') = #{month}</if>" +
-            "<if test='type != null'> AND type = #{type}</if>" +
-            "<if test='categoryId != null'> AND category_id = #{categoryId}</if>" +
-            " ORDER BY record_date DESC, id DESC LIMIT #{offset}, 15</script>")
+    @Select("<script>SELECT r.* FROM expense_record r LEFT JOIN expense_category c ON r.category_id = c.id " +
+            "WHERE r.user_id = #{userId}" +
+            "<if test='month != null'> AND DATE_FORMAT(r.record_date, '%Y-%m') = #{month}</if>" +
+            "<if test='type != null'> AND r.type = #{type}</if>" +
+            "<if test='categoryId != null'> AND r.category_id = #{categoryId}</if>" +
+            "<if test='keyword != null and keyword != \"\"'> AND (r.note LIKE CONCAT('%', #{keyword}, '%') OR c.name LIKE CONCAT('%', #{keyword}, '%'))</if>" +
+            "<if test='minAmount != null'> AND r.amount &gt;= #{minAmount}</if>" +
+            "<if test='maxAmount != null'> AND r.amount &lt;= #{maxAmount}</if>" +
+            " ORDER BY r.record_date DESC, r.id DESC LIMIT #{offset}, 15</script>")
     List<ExpenseRecord> list(@Param("userId") Long userId, @Param("month") String month,
                              @Param("type") Integer type, @Param("categoryId") Long categoryId,
+                             @Param("keyword") String keyword, @Param("minAmount") java.math.BigDecimal minAmount,
+                             @Param("maxAmount") java.math.BigDecimal maxAmount,
                              @Param("offset") int offset);
 
-    @Select("<script>SELECT COUNT(*) FROM expense_record WHERE user_id = #{userId}" +
-            "<if test='month != null'> AND DATE_FORMAT(record_date, '%Y-%m') = #{month}</if>" +
-            "<if test='type != null'> AND type = #{type}</if>" +
-            "<if test='categoryId != null'> AND category_id = #{categoryId}</if>" +
+    @Select("<script>SELECT COUNT(*) FROM expense_record r LEFT JOIN expense_category c ON r.category_id = c.id " +
+            "WHERE r.user_id = #{userId}" +
+            "<if test='month != null'> AND DATE_FORMAT(r.record_date, '%Y-%m') = #{month}</if>" +
+            "<if test='type != null'> AND r.type = #{type}</if>" +
+            "<if test='categoryId != null'> AND r.category_id = #{categoryId}</if>" +
+            "<if test='keyword != null and keyword != \"\"'> AND (r.note LIKE CONCAT('%', #{keyword}, '%') OR c.name LIKE CONCAT('%', #{keyword}, '%'))</if>" +
+            "<if test='minAmount != null'> AND r.amount &gt;= #{minAmount}</if>" +
+            "<if test='maxAmount != null'> AND r.amount &lt;= #{maxAmount}</if>" +
             "</script>")
     int count(@Param("userId") Long userId, @Param("month") String month,
-              @Param("type") Integer type, @Param("categoryId") Long categoryId);
+              @Param("type") Integer type, @Param("categoryId") Long categoryId,
+              @Param("keyword") String keyword, @Param("minAmount") java.math.BigDecimal minAmount,
+              @Param("maxAmount") java.math.BigDecimal maxAmount);
 
     /** 区间收支合计 */
     @Select("SELECT type, SUM(amount) AS total FROM expense_record " +

@@ -2,6 +2,7 @@ package com.ljw.life.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ljw.life.common.BizException;
 import com.ljw.life.entity.HealthRecord;
 import com.ljw.life.mapper.HealthRecordMapper;
 import org.springframework.stereotype.Service;
@@ -58,10 +59,10 @@ public class HealthService {
         }
         if (r.getSleepHours() != null && (r.getSleepHours().signum() < 0
                 || r.getSleepHours().compareTo(new BigDecimal("24")) > 0)) {
-            r.setSleepHours(null);
+            throw new BizException("睡眠时长需在 0-24 小时之间");
         }
         if (r.getMoodLevel() != null && (r.getMoodLevel() < 1 || r.getMoodLevel() > 5)) {
-            r.setMoodLevel(null);
+            throw new BizException("心情评分需在 1-5 之间");
         }
         healthRecordMapper.upsert(r);
         return healthRecordMapper.findByDate(userId, r.getRecordDate());

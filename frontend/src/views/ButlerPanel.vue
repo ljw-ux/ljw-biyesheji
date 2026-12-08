@@ -320,10 +320,10 @@ onMounted(() => {
 .chat-box {
   flex: 1;
   overflow-y: auto;
-  min-height: 420px;
-  max-height: 62vh;
+  min-height: 380px;
+  max-height: calc(62vh - 40px);
   padding: 8px;
-  background: #fafafa;
+  background: var(--surface-soft);
   border-radius: 6px;
 }
 
@@ -355,8 +355,8 @@ onMounted(() => {
 }
 
 .bubble.assistant {
-  background: #fff;
-  border: 1px solid #e4e7ed;
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
 }
 
 /* 开场简报卡：管家头像气泡风格，浅品牌底 + 渐变描边 */
@@ -366,7 +366,7 @@ onMounted(() => {
   border: 1.5px solid transparent;
   border-radius: 12px;
   background:
-    linear-gradient(#f5f7ff, #f5f7ff) padding-box,
+    linear-gradient(var(--briefing-bg), var(--briefing-bg)) padding-box,
     var(--brand-gradient) border-box;
   box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);
 }
@@ -382,7 +382,7 @@ onMounted(() => {
   gap: 6px 16px;
   margin-top: 10px;
   font-size: 13px;
-  color: #606266;
+  color: var(--el-text-color-regular);
 }
 
 .briefing-chips {
@@ -396,7 +396,7 @@ onMounted(() => {
   padding: 4px 12px;
   font-size: 12px;
   color: var(--brand-primary);
-  background: #fff;
+  background: var(--surface-card);
   border: 1px solid var(--brand-light-9);
   border-radius: 14px;
   cursor: pointer;
@@ -427,13 +427,13 @@ onMounted(() => {
 
 .dyn-item {
   padding: 12px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-soft);
   border-radius: 8px;
   margin-bottom: 12px;
 }
 
 .dyn-time {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 12px;
   margin-bottom: 6px;
 }

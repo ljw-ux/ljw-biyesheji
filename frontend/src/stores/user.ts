@@ -13,8 +13,8 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('token', data.token)
   }
 
-  async function register(username: string, password: string, nickname?: string) {
-    await registerApi({ username, password, nickname })
+  async function register(username: string, password: string) {
+    await registerApi({ username, password })
   }
 
   async function fetchUserInfo() {

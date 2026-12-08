@@ -77,14 +77,14 @@
           />
         </div>
         <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video-card" @click="openVideo(i)">
-          <!-- 封面：preload=metadata 只取首帧元数据，不下载完整视频；点击弹出大屏播放 -->
-          <video :src="tokenSrc(src)" preload="metadata" muted class="view-video-poster"></video>
+          <!-- 封面：metadata + #t=0.1 强制渲染首帧，不下载完整视频；点击弹出大屏播放 -->
+          <video :src="tokenSrc(src) + '#t=0.1'" preload="metadata" muted class="view-video-poster"></video>
           <span class="view-video-play"><el-icon :size="34"><VideoPlay /></el-icon></span>
         </div>
       </div>
 
-      <!-- 编辑态（新建 / 编辑共用） -->
-      <div v-else-if="mode === 'edit'">
+      <!-- 编辑态（新建 / 编辑共用）：Ctrl+Enter 快捷保存 -->
+      <div v-else-if="mode === 'edit'" @keydown.ctrl.enter.prevent="saveDiary">
         <el-input v-model="form.title" placeholder="日记标题" maxlength="50" class="title-input" />
         <div class="editor-wrap">
           <Toolbar :editor="editorRef" :default-config="toolbarConfig" style="border-bottom: 1px solid #dcdfe6" />
@@ -124,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'DiaryView' })
 import '@wangeditor/editor/dist/css/style.css'
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -420,7 +421,7 @@ onMounted(loadList)
   padding: 14px 16px;
   margin-bottom: 14px;
   cursor: pointer;
-  background: #fff;
+  background: var(--surface-card);
   transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
   min-height: 128px;
   display: flex;
@@ -511,21 +512,21 @@ onMounted(loadList)
   transition: background 0.15s, color 0.15s;
 }
 .view-dark .view-close:hover {
-  background: #f2f3f7;
-  color: #303133;
+  background: var(--surface-dim);
+  color: var(--text-primary);
 }
 .view-dark .view-title {
   margin: 6px 0 14px;
   font-size: 22px;
   font-weight: 700;
-  color: #303133;
+  color: var(--el-text-color-primary);
   word-break: break-word;
 }
 .view-dark .view-paras p {
   margin: 0 0 10px;
   font-size: 14px;
   line-height: 1.9;
-  color: #606266;
+  color: var(--el-text-color-regular);
   word-break: break-word;
 }
 .view-dark .view-nopara {

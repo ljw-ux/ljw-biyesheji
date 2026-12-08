@@ -48,7 +48,6 @@ public class UserService {
         User user = new User();
         user.setUsername(req.getUsername());
         user.setPasswordHash(encoder.encode(req.getPassword()));
-        user.setNickname(req.getNickname() == null ? req.getUsername() : req.getNickname());
         userMapper.insert(user);
         initDefaultCategories(user.getId());
     }

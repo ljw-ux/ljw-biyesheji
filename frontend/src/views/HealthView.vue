@@ -85,7 +85,7 @@
             <el-button type="primary" :loading="saving" @click="saveCheckIn">
               {{ todayRecord ? '更新打卡' : '完成打卡' }}
             </el-button>
-            <span class="tip">提醒阈值可在「个人设置 → 健康提醒阈值」调整</span>
+            <span class="tip">提醒阈值可在「个人中心 → 健康提醒阈值」调整</span>
           </div>
         </el-card>
       </el-col>
@@ -184,6 +184,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'HealthView' })
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CircleCloseFilled, Food, Moon, Stopwatch, Sunny } from '@element-plus/icons-vue'
@@ -582,13 +583,13 @@ onMounted(loadAll)
 .hm-cell {
   aspect-ratio: 1.3;
   border-radius: 6px;
-  background: #f0f2f5;
+  background: var(--surface-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  color: #606266;
+  color: var(--el-text-color-regular);
 }
 /* 有日期的格子可点击查看当日详情 */
 .hm-cell.clickable {

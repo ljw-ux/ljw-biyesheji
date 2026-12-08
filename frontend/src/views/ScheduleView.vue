@@ -2,18 +2,33 @@
   <div class="schedule-page">
     <div class="page-banner">
       <h2>日程与待办</h2>
-      <p>安排每一天，月历视图 + 待办清单 + 到点提醒</p>
+      <p>安排每一天，月历/周历视图 + 待办清单 + 到点提醒</p>
     </div>
     <div class="schedule-grid">
       <!-- 月历视图：格子自适应压缩，整月一屏放完 -->
       <el-card shadow="never" class="cal-card">
         <template #header>
           <div class="card-head">
-            <b>日程月历</b>
-            <el-button type="primary" size="small" @click="openDialog()">新建日程</el-button>
+            <b>{{ viewMode === 'month' ? '日程月历' : '日程周历' }}</b>
+            <div class="head-ops">
+              <template v-if="viewMode === 'week'">
+                <el-tooltip content="上一周" placement="top">
+                  <el-button size="small" :icon="ArrowLeft" circle @click="shiftWeek(-1)" />
+                </el-tooltip>
+                <el-button size="small" @click="backToThisWeek">本周</el-button>
+                <el-tooltip content="下一周" placement="top">
+                  <el-button size="small" :icon="ArrowRight" circle @click="shiftWeek(1)" />
+                </el-tooltip>
+              </template>
+              <el-radio-group v-model="viewMode" size="small">
+                <el-radio-button value="month">月历</el-radio-button>
+                <el-radio-button value="week">周历</el-radio-button>
+              </el-radio-group>
+              <el-button type="primary" size="small" @click="openDialog()">新建日程</el-button>
+            </div>
           </div>
         </template>
-        <el-calendar v-model="selectedDate">
+        <el-calendar v-if="viewMode === 'month'" v-model="selectedDate">
           <template #date-cell="{ data }">
             <div class="cell-day">
               <span>{{ Number(data.day.split('-')[2]) }}</span>
@@ -24,6 +39,23 @@
             </div>
           </template>
         </el-calendar>
+        <!-- 周历视图：7 天网格，点击日程块直接编辑 -->
+        <div v-else class="week-grid">
+          <div v-for="d in weekDays" :key="d.key" class="week-col"
+            :class="{ today: d.key === todayKey, selected: d.key === selectedKey }">
+            <div class="week-col-head" @click="selectWeekDay(d)">
+              <span class="week-weekday">{{ d.label }}</span>
+              <span class="week-date">{{ d.date.getMonth() + 1 }}/{{ d.date.getDate() }}</span>
+            </div>
+            <div class="week-col-body">
+              <div v-for="s in weekSchedulesByDay[d.key] || []" :key="s.id" class="week-block"
+                :class="'st-' + s.status" :title="s.title" @click="openDialog(s)">
+                <div class="wb-time">{{ s.startTime.slice(11, 16) }}</div>
+                <div class="wb-title">{{ s.title }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </el-card>
 
       <!-- 当日日程 + 待办：自然填充右列，列表内部滚动 -->
@@ -87,13 +119,14 @@
           </div>
           <el-empty v-if="todos.length === 0" description="暂无待办" :image-size="40" />
           <div v-else class="todo-list">
-            <div v-for="t in todos" :key="t.id" class="todo-item">
+            <div v-for="t in sortedTodos" :key="t.id" class="todo-item" :class="{ overdue: isOverdue(t) }">
               <el-checkbox :model-value="t.status === 1" @change="toggleDone(t)" />
               <div class="todo-main">
                 <span :class="{ done: t.status === 1 }">{{ t.title }}</span>
                 <span class="todo-meta">
                   <el-tag size="small" :type="priorityType(t.priority)">{{ priorityText(t.priority) }}</el-tag>
-                  <span v-if="t.dueDate" class="due">截止 {{ t.dueDate }}</span>
+                  <span v-if="t.dueDate" class="due" :class="{ 'due-overdue': isOverdue(t) }">截止 {{ t.dueDate }}</span>
+                  <el-tag v-if="isOverdue(t)" size="small" type="danger" effect="plain">已过期</el-tag>
                 </span>
               </div>
               <el-button size="small" type="danger" link @click="removeTodo(t)">删除</el-button>
@@ -162,11 +195,13 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'ScheduleView' })
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { confirmBox } from '../utils/confirm'
 import {
-  listMonth, listDay, createSchedule, updateSchedule, updateScheduleStatus, deleteSchedule,
+  listMonth, listDay, listRange, createSchedule, updateSchedule, updateScheduleStatus, deleteSchedule,
   type Schedule, type ScheduleRequest,
 } from '../api/schedule'
 import {
@@ -220,10 +255,92 @@ async function loadDay() {
   daySchedules.value = await listDay(fmtDate(selectedDate.value))
 }
 
+/** ---- 周历视图 ---- */
+const viewMode = ref<'month' | 'week'>('month')
+const weekStart = ref(mondayOf(new Date()))
+const weekSchedules = ref<Schedule[]>([])
+const weekdayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+const todayKey = fmtDate(new Date())
+const selectedKey = computed(() => fmtDate(selectedDate.value))
+
+/** 取某天所在周的周一 0 点 */
+function mondayOf(d: Date): Date {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7))
+  return m
+}
+
+const weekDays = computed(() => {
+  const arr: { date: Date; key: string; label: string }[] = []
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart.value)
+    d.setDate(d.getDate() + i)
+    arr.push({ date: d, key: fmtDate(d), label: weekdayLabels[i] })
+  }
+  return arr
+})
+
+const weekSchedulesByDay = computed<Record<string, Schedule[]>>(() => {
+  const map: Record<string, Schedule[]> = {}
+  for (const s of weekSchedules.value) {
+    const day = s.startTime.slice(0, 10)
+    ;(map[day] = map[day] || []).push(s)
+  }
+  return map
+})
+
+async function loadWeek() {
+  const end = new Date(weekStart.value)
+  end.setDate(end.getDate() + 7)
+  weekSchedules.value = await listRange(fmtDate(weekStart.value), fmtDate(end))
+}
+
+function shiftWeek(delta: number) {
+  const next = new Date(weekStart.value)
+  next.setDate(next.getDate() + delta * 7)
+  weekStart.value = next
+}
+
+function backToThisWeek() {
+  const target = mondayOf(new Date())
+  if (fmtDate(target) === fmtDate(weekStart.value)) {
+    loadWeek()
+  } else {
+    weekStart.value = target
+  }
+}
+
+/** 点击周历列头：右侧当日清单联动刷新 */
+function selectWeekDay(d: { date: Date }) {
+  selectedDate.value = d.date
+}
+
+// 切到周历：以当前选中日期所在周初始化；切回来重进同一周也要刷新数据
+watch(viewMode, (m) => {
+  if (m === 'week') {
+    const target = mondayOf(selectedDate.value)
+    if (fmtDate(target) !== fmtDate(weekStart.value)) weekStart.value = target
+    else loadWeek()
+  }
+})
+
+watch(weekStart, () => {
+  if (viewMode.value === 'week') loadWeek()
+})
+
 async function loadTodos() {
   todos.value = await listTodos(todoFilter.value === -1 ? undefined : todoFilter.value)
   stats.value = await todoStats()
 }
+
+/** 今日之前截止且未完成的待办视为过期：标红 + 置顶排序 */
+function isOverdue(t: Todo): boolean {
+  return t.status === 0 && !!t.dueDate && t.dueDate < todayKey
+}
+const sortedTodos = computed(() => {
+  const rank = (t: Todo) => (isOverdue(t) ? 0 : t.status === 1 ? 2 : 1)
+  return [...todos.value].sort((a, b) => rank(a) - rank(b))
+})
 
 watch(selectedDate, () => {
   loadMonth()
@@ -276,6 +393,7 @@ async function saveSchedule() {
     dialogVisible.value = false
     loadMonth()
     loadDay()
+    if (viewMode.value === 'week') loadWeek()
   } finally {
     saving.value = false
   }
@@ -285,6 +403,7 @@ async function changeStatus(s: Schedule, status: number) {
   await updateScheduleStatus(s.id, status)
   loadMonth()
   loadDay()
+  if (viewMode.value === 'week') loadWeek()
 }
 
 async function removeSchedule(s: Schedule) {
@@ -293,6 +412,7 @@ async function removeSchedule(s: Schedule) {
   ElMessage.success('已删除')
   loadMonth()
   loadDay()
+  if (viewMode.value === 'week') loadWeek()
 }
 
 async function saveTodo() {
@@ -433,6 +553,102 @@ function priorityType(p: number) {
   background: #f56c6c;
 }
 
+/* ---- 周历视图：7 天网格 ---- */
+.head-ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.week-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.week-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface-card);
+  overflow: hidden;
+}
+.week-col-head {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  background: var(--surface-soft);
+  transition: background 0.2s;
+}
+.week-col-head:hover {
+  background: var(--surface-dim);
+}
+.week-weekday {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.week-date {
+  font-size: 14px;
+  font-weight: 600;
+}
+.week-col.today {
+  border-color: var(--brand-primary);
+}
+.week-col.today .week-date {
+  color: var(--brand-primary);
+}
+.week-col.selected {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 1px var(--brand-primary) inset;
+}
+.week-col-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.week-block {
+  padding: 4px 6px;
+  border-radius: 6px;
+  border-left: 3px solid;
+  background: var(--surface-soft);
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.week-block:hover {
+  filter: brightness(0.96);
+}
+.week-block.st-0 {
+  border-color: #909399;
+}
+.week-block.st-1 {
+  border-color: var(--brand-primary);
+}
+.week-block.st-2 {
+  border-color: #67c23a;
+}
+.week-block.st-3 {
+  border-color: #f56c6c;
+  opacity: 0.6;
+}
+.wb-time {
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+}
+.wb-title {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---- 右列：当日日程自然高（有上限），待办卡填满剩余 ---- */
 .right-col {
   flex: 1 1 0;
@@ -529,7 +745,7 @@ function priorityType(p: number) {
 }
 .sched-time {
   font-size: 12px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   margin-top: 4px;
 }
 .remind {
@@ -560,7 +776,7 @@ function priorityType(p: number) {
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
-  color: #606266;
+  color: var(--el-text-color-regular);
 }
 .todo-item {
   display: flex;
@@ -591,5 +807,14 @@ function priorityType(p: number) {
 .due {
   font-size: 12px;
   color: #909399;
+}
+/* 过期未完成待办：红色截止时间 + 行底色提示 */
+.todo-item.overdue {
+  background: rgba(245, 108, 108, 0.07);
+  border-radius: 6px;
+}
+.due-overdue {
+  color: #f56c6c !important;
+  font-weight: 600;
 }
 </style>

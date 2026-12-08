@@ -79,4 +79,12 @@ public class ScheduleController {
                                       @RequestParam String date) {
         return Result.ok(scheduleService.listDay(userId, date));
     }
+
+    /** 区间：start/end=yyyy-MM-dd，含 start 不含 end（周视图用） */
+    @GetMapping("/range")
+    public Result<List<Schedule>> range(@RequestAttribute("userId") Long userId,
+                                        @RequestParam String start,
+                                        @RequestParam String end) {
+        return Result.ok(scheduleService.listRange(userId, start, end));
+    }
 }

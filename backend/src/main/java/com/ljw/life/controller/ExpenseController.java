@@ -59,6 +59,14 @@ public class ExpenseController {
         return Result.ok();
     }
 
+    @PutMapping("/categories/{id}")
+    public Result<Void> updateCategory(@RequestAttribute("userId") Long userId,
+                                       @PathVariable Long id,
+                                       @RequestBody CategoryRequest req) {
+        expenseService.updateCategory(userId, id, req.name().trim());
+        return Result.ok();
+    }
+
     @GetMapping("/categories")
     public Result<List<ExpenseCategory>> categories(@RequestAttribute("userId") Long userId) {
         return Result.ok(expenseService.listCategories(userId));
@@ -88,8 +96,11 @@ public class ExpenseController {
                                                @RequestParam(required = false) String month,
                                                @RequestParam(required = false) Integer type,
                                                @RequestParam(required = false) Long categoryId,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) BigDecimal minAmount,
+                                               @RequestParam(required = false) BigDecimal maxAmount,
                                                @RequestParam(defaultValue = "1") int page) {
-        return Result.ok(expenseService.listRecords(userId, month, type, categoryId, page));
+        return Result.ok(expenseService.listRecords(userId, month, type, categoryId, keyword, minAmount, maxAmount, page));
     }
 
     // ---------- 预算 ----------
@@ -127,5 +138,12 @@ public class ExpenseController {
             month = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
         }
         return Result.ok(expenseService.monthlySummary(userId, month));
+    }
+
+    // ---------- 管家超支建议（统计报表卡片，无超支返回 null） ----------
+    @GetMapping("/butler-advice")
+    public Result<Map<String, Object>> butlerAdvice(@RequestAttribute("userId") Long userId) {
+        String month = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        return Result.ok(expenseService.butlerAdvice(userId, month));
     }
 }

@@ -26,27 +26,54 @@
       </el-col>
     </el-row>
 
+    <!-- 管家超支分析（超出预算的归生活管家管理） -->
+    <el-card v-if="adviceData" shadow="never" class="butler-card">
+      <template #header>
+        <div class="butler-head">
+          <b>管家超支分析</b>
+          <el-tag type="danger" size="small" effect="dark">本月超支 {{ adviceData.overAmount }} 元</el-tag>
+        </div>
+      </template>
+      <div class="butler-body">
+        <div class="butler-facts">
+          <div class="fact-line">
+            本月支出 <b>{{ adviceData.expense }}</b> 元 / 预算 {{ adviceData.totalBudget || '未设' }} 元，
+            占预算 {{ adviceData.percent }}%
+          </div>
+          <div class="fact-tags" v-if="adviceData.overspent.length">
+            <el-tag v-for="c in adviceData.overspent" :key="c.name" type="danger" effect="plain" size="small">
+              {{ c.name }} 超 {{ c.over }} 元
+            </el-tag>
+          </div>
+        </div>
+        <div class="butler-advice">
+          <div class="advice-label">管家建议</div>
+          <div class="advice-text">{{ adviceData.advice }}</div>
+        </div>
+      </div>
+    </el-card>
+
     <!-- 图表 2x2 -->
-    <el-row :gutter="16" style="margin-top: 16px">
-      <el-col :xs="24" :lg="12">
+    <el-row :gutter="16" style="margin-top: 16px" class="chart-row">
+      <el-col :xs="24" :md="12">
         <el-card shadow="never">
           <template #header><b>消费分类占比</b></template>
           <div ref="pieRef" class="chart-box" />
         </el-card>
       </el-col>
-      <el-col :xs="24" :lg="12">
+      <el-col :xs="24" :md="12">
         <el-card shadow="never">
           <template #header><b>月度收支趋势（近 6 个月）</b></template>
           <div ref="trendRef" class="chart-box" />
         </el-card>
       </el-col>
-      <el-col :xs="24" :lg="12">
+      <el-col :xs="24" :md="12">
         <el-card shadow="never">
           <template #header><b>日程时段分布</b></template>
           <div ref="slotRef" class="chart-box" />
         </el-card>
       </el-col>
-      <el-col :xs="24" :lg="12">
+      <el-col :xs="24" :md="12">
         <el-card shadow="never">
           <template #header><b>健康打卡完成率（近 6 个月）</b></template>
           <div ref="rateRef" class="chart-box" />
@@ -57,10 +84,12 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'StatisticsView' })
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
 import { getSummary, exportExcel, type StatisticsSummary } from '../api/statistics'
+import { getButlerAdvice, type ButlerAdvice } from '../api/expense'
 
 const monthStart = new Date()
 monthStart.setDate(1)
@@ -70,6 +99,7 @@ const range = ref<[string, string]>([fmt(monthStart), fmt(new Date())])
 const loading = ref(false)
 const exporting = ref(false)
 const summary = ref<StatisticsSummary | null>(null)
+const adviceData = ref<ButlerAdvice | null>(null)
 
 const pieRef = ref<HTMLDivElement>()
 const trendRef = ref<HTMLDivElement>()
@@ -201,8 +231,18 @@ function onResize() {
   rateChart?.resize()
 }
 
+/** 管家超支建议（本月预算维度，与统计区间无关） */
+async function loadAdvice() {
+  try {
+    adviceData.value = await getButlerAdvice()
+  } catch {
+    adviceData.value = null
+  }
+}
+
 onMounted(async () => {
   await load()
+  loadAdvice()
   window.addEventListener('resize', onResize)
 })
 
@@ -224,7 +264,7 @@ onBeforeUnmount(() => {
 
 .toolbar-label {
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .toolbar-tip {
@@ -245,5 +285,65 @@ onBeforeUnmount(() => {
   height: 300px;
   width: 100%;
   border-radius: 12px;
+}
+
+/* 图表上下两行之间留出间隔 */
+.chart-row {
+  row-gap: 16px;
+}
+
+.butler-card {
+  margin-top: 16px;
+}
+
+.butler-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.butler-body {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.butler-facts {
+  flex: 1;
+  min-width: 220px;
+}
+
+.fact-line {
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.fact-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.butler-advice {
+  flex: 1.2;
+  min-width: 260px;
+  padding: 10px 14px;
+  background: var(--surface-soft);
+  border-left: 3px solid #409eff;
+  border-radius: 6px;
+}
+
+.advice-label {
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.advice-text {
+  font-size: 13px;
+  color: var(--el-text-color-primary);
+  line-height: 1.6;
 }
 </style>

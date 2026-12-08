@@ -171,6 +171,12 @@ def rag_chat_stream(req: RagChatRequest, x_service_token: str | None = Header(de
         try:
             context, sources = pipeline.build_context(req.user_id, req.question, req.top_k)
             yield sse_frame("sources", {"sources": sources})
+            # 知识库为空或完全无命中：确定性拒答，不调用 LLM
+            if not context:
+                fixed = "知识库暂无相关资料，请先上传文档帮助学习。"
+                yield sse_frame("delta", {"content": fixed})
+                yield sse_frame("done", {"answer": fixed})
+                return
             messages = pipeline.build_messages(req.question, req.history, context)
             answer_parts: list[str] = []
             for delta in llm.stream(messages):

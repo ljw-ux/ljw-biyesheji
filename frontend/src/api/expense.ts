@@ -56,7 +56,11 @@ export function deleteCategory(id: number) {
   return request.delete(`/expense/categories/${id}`)
 }
 
-export function listRecords(params: { month?: string; type?: number; categoryId?: number; page?: number }) {
+export function updateCategory(id: number, name: string) {
+  return request.put(`/expense/categories/${id}`, { name })
+}
+
+export function listRecords(params: { month?: string; type?: number; categoryId?: number; keyword?: string; minAmount?: number; maxAmount?: number; page?: number }) {
   return request.get<never, { list: ExpenseRecord[]; total: number; hasMore: boolean }>(
     '/expense/records', { params },
   )
@@ -86,4 +90,19 @@ export function saveBudget(data: { total: number; categories: Record<string, num
 
 export function getSummary(month?: string) {
   return request.get<never, MonthlySummary>('/expense/summary', { params: { month } })
+}
+
+export interface ButlerAdvice {
+  month: string
+  expense: string
+  totalBudget: string
+  overAmount: string
+  percent: number
+  overspent: { name: string; spent: string; budget: string; over: string }[]
+  advice: string
+}
+
+/** 管家超支建议（无超支返回 null） */
+export function getButlerAdvice() {
+  return request.get<never, ButlerAdvice | null>('/expense/butler-advice')
 }

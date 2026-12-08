@@ -22,12 +22,12 @@ public interface UserMapper {
     @Select("SELECT * FROM `user` ORDER BY id")
     List<User> listAll();
 
-    @Insert("INSERT INTO `user`(username, password_hash, nickname) VALUES(#{username}, #{passwordHash}, #{nickname})")
+    @Insert("INSERT INTO `user`(username, password_hash) VALUES(#{username}, #{passwordHash})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(User user);
 
-    @Update("UPDATE `user` SET nickname = #{nickname}, email = #{email} WHERE id = #{id}")
-    int updateProfile(@Param("id") Long id, @Param("nickname") String nickname, @Param("email") String email);
+    @Update("UPDATE `user` SET email = #{email} WHERE id = #{id}")
+    int updateProfile(@Param("id") Long id, @Param("email") String email);
 
     @Update("UPDATE `user` SET avatar = #{avatar} WHERE id = #{id}")
     int updateAvatar(@Param("id") Long id, @Param("avatar") String avatar);

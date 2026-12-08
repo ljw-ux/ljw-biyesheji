@@ -26,9 +26,6 @@
               <el-input v-model="regForm.username" placeholder="用户名" size="large" />
             </el-form-item>
             <el-form-item>
-              <el-input v-model="regForm.nickname" placeholder="昵称（可选）" size="large" />
-            </el-form-item>
-            <el-form-item>
               <el-input v-model="regForm.password" type="password" placeholder="密码" size="large" show-password />
             </el-form-item>
             <el-button type="success" size="large" style="width: 100%" :loading="loading" @click="onRegister">
@@ -54,7 +51,7 @@ const mode = ref('login')
 const loading = ref(false)
 
 const loginForm = reactive({ username: '', password: '' })
-const regForm = reactive({ username: '', nickname: '', password: '' })
+const regForm = reactive({ username: '', password: '' })
 
 async function onLogin() {
   if (!loginForm.username || !loginForm.password) {
@@ -83,7 +80,7 @@ async function onRegister() {
   }
   loading.value = true
   try {
-    await userStore.register(regForm.username, regForm.password, regForm.nickname || undefined)
+    await userStore.register(regForm.username, regForm.password)
     ElMessage.success('注册成功，请登录')
     mode.value = 'login'
     loginForm.username = regForm.username

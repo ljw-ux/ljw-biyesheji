@@ -22,8 +22,14 @@ public class SettingsService {
         this.userMapper = userMapper;
     }
 
-    public void updateProfile(Long userId, String nickname, String email) {
-        userMapper.updateProfile(userId, nickname, email);
+    /** 邮箱格式（允许空值；由前后端共同校验） */
+    private static final String EMAIL_PATTERN = "^[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$";
+
+    public void updateProfile(Long userId, String email) {
+        if (email != null && !email.isBlank() && !email.matches(EMAIL_PATTERN)) {
+            throw new BizException("邮箱格式不正确");
+        }
+        userMapper.updateProfile(userId, email);
     }
 
     public void updateAvatar(Long userId, String avatarPath) {

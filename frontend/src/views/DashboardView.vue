@@ -3,7 +3,7 @@
     <!-- 欢迎横幅：问候 + 右侧当日关键数字 -->
     <div class="page-banner banner-flex">
       <div class="banner-left">
-        <h2>{{ greeting }}，{{ nickname }}！</h2>
+        <h2>{{ greeting }}，{{ displayName }}！</h2>
         <p>{{ todayText }} · 今天也要元气满满地生活</p>
       </div>
       <div class="banner-chips">
@@ -173,6 +173,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'DashboardView' })
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -208,12 +209,12 @@ const lastRecord = ref<HealthRecord | null>(null)
 const recentRecords = ref<HealthRecord[]>([])
 const togglingId = ref<number | null>(null)
 
-const nickname = computed(() => userStore.userInfo?.nickname || userStore.userInfo?.username || '朋友')
+const displayName = computed(() => userStore.userInfo?.username || '朋友')
 
 const greeting = computed(() => {
   const h = new Date().getHours()
   if (h < 6) return '夜深了'
-  if (h < 12) return '早上好'
+  if (h < 11) return '早上好'
   if (h < 14) return '中午好'
   if (h < 18) return '下午好'
   return '晚上好'

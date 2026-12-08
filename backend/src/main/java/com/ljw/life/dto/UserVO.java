@@ -10,7 +10,6 @@ public class UserVO {
 
     private Long id;
     private String username;
-    private String nickname;
     private String email;
     private String avatar;
 
@@ -18,7 +17,6 @@ public class UserVO {
         UserVO vo = new UserVO();
         vo.setId(u.getId());
         vo.setUsername(u.getUsername());
-        vo.setNickname(u.getNickname());
         vo.setEmail(u.getEmail());
         vo.setAvatar(u.getAvatar());
         return vo;

@@ -13,6 +13,13 @@
   --text-primary: #303133;
   --text-regular: #606266;
   --text-secondary: #909399;
+  /* 语义表面色：深浅主题共用的组件背景 */
+  --surface-card: #ffffff;
+  --surface-soft: #f5f7fa;
+  --surface-dim: #f2f3f5;
+  --border-soft: #f2f3f7;
+  /* 管家开场简报卡底色（渐变描边的 padding-box 填充） */
+  --briefing-bg: #f5f7ff;
 
   /* 圆角与阴影 */
   --radius-md: 10px;
@@ -35,6 +42,29 @@
   --el-border-radius-small: 6px;
 }
 
+/* ============ 深色主题 ============ */
+html.dark {
+  --page-bg: #12141d;
+  --text-primary: #e5e7eb;
+  --text-regular: #cbd5e1;
+  --text-secondary: #8a93a6;
+  --surface-card: #1b1e2b;
+  --surface-soft: #232736;
+  --surface-dim: #232736;
+  --border-soft: #2a2e3f;
+  --briefing-bg: #232736;
+  --brand-light-9: #2a2d4d;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-header: 0 1px 4px rgba(0, 0, 0, 0.4);
+
+  --el-color-primary-light-3: #7b7ef5;
+  --el-color-primary-light-5: #565ce0;
+  --el-color-primary-light-7: #3d40a8;
+  --el-color-primary-light-8: #33366c;
+  --el-color-primary-light-9: #262a52;
+  --el-color-primary-dark-2: #8487f4;
+}
+
 /* ============ 全局质感 ============ */
 /* 数字等宽对齐（金额/统计） */
 body {
@@ -53,24 +83,61 @@ body {
   box-shadow: 0 6px 18px rgba(99, 102, 241, 0.12);
 }
 .el-card__header {
-  border-bottom: 1px solid #f2f3f7;
+  border-bottom: 1px solid var(--border-soft);
   padding: 14px 20px;
 }
 
-/* 细滚动条 */
+/* 深色主题适配：表面色与滚动条 */
+html.dark .el-card {
+  background: var(--surface-card);
+}
+html.dark .el-card:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+html.dark .el-message-box__content {
+  color: var(--text-regular);
+}
+html.dark *:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+html.dark *:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+html.dark .page-banner {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* 滚动条：平时隐藏，悬停滚动区域时显现 */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d3d5e0;
+  background: transparent;
   border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #b8bacc;
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+}
+*:active::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.3);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+/* Firefox：同理悬停才显示 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+*:hover {
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
+
+/* 下拉选项超过 6 个时内部滚动（6 项高度封顶），不足 6 个自适应；滚动条由 el-scrollbar 悬停显现 */
+.select-cap6 .el-select-dropdown__wrap {
+  max-height: 216px;
 }
 
 /* 页面渐变横幅 */
@@ -204,4 +271,40 @@ body {
   .page-fade-leave-active {
     transition: none;
   }
+}
+
+/* 确认弹窗（删除等提示）：整体缩小，降低突兀感 */
+.el-message-box {
+  --el-messagebox-width: 320px;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.el-message-box .el-message-box__header {
+  padding-bottom: 6px;
+}
+.el-message-box .el-message-box__title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.el-message-box .el-message-box__headerbtn {
+  top: 10px;
+  right: 12px;
+}
+.el-message-box .el-message-box__content {
+  font-size: 13px;
+  color: #606266;
+}
+.el-message-box .el-message-box__status {
+  font-size: 16px;
+  width: 16px;
+}
+.el-message-box .el-message-box__message {
+  padding-left: 8px;
+}
+.el-message-box .el-message-box__btns {
+  padding-top: 6px;
+}
+.el-message-box .el-message-box__btns .el-button {
+  padding: 5px 14px;
+  font-size: 12px;
 }

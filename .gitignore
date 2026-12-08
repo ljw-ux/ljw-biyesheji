@@ -14,11 +14,13 @@ __pycache__/
 # secrets
 .env
 *.env
+application-local.yml
 
 # IDE
 .idea/
 .vscode/
 *.iml
+.trae/
 
 # logs
 *.log

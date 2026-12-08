@@ -29,6 +29,11 @@ export function listDay(date: string) {
   return request.get<never, Schedule[]>('/schedule/day', { params: { date } })
 }
 
+/** 区间查询（周视图）：含 start 不含 end */
+export function listRange(start: string, end: string) {
+  return request.get<never, Schedule[]>('/schedule/range', { params: { start, end } })
+}
+
 export function createSchedule(data: ScheduleRequest) {
   return request.post<never, Schedule>('/schedule', data)
 }
