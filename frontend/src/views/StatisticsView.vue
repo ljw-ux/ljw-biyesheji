@@ -85,7 +85,7 @@
 
 <script setup lang="ts">
 defineOptions({ name: 'StatisticsView' })
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
 import { getSummary, exportExcel, type StatisticsSummary } from '../api/statistics'
@@ -110,6 +110,11 @@ let pieChart: echarts.ECharts | null = null
 let trendChart: echarts.ECharts | null = null
 let slotChart: echarts.ECharts | null = null
 let rateChart: echarts.ECharts | null = null
+
+// 主题感知：html.dark class 变化时重渲染图表（MutationObserver 对 keep-alive 安全）
+const isDark = ref(document.documentElement.classList.contains('dark'))
+let themeObserver: MutationObserver | null = null
+watch(isDark, () => renderCharts())
 
 const overviewCards = computed(() => {
   const o = summary.value?.overview
@@ -160,15 +165,25 @@ function renderCharts() {
   const s = summary.value
   if (!s) return
 
+  // 主题配色：图例/轴标签/轴线随深浅色切换；标签显式清零描边与阴影光晕
+  const txt = isDark.value ? '#cbd5e1' : '#606266'
+  const dim = isDark.value ? '#8a93a6' : '#909399'
+  const line = isDark.value ? '#2a2e3f' : '#e4e7ed'
+
   // 消费分类占比饼图
   pieChart = pieChart || echarts.init(pieRef.value!)
   pieChart.setOption({
+    textStyle: { color: txt },
     tooltip: { trigger: 'item', formatter: '{b}: {c} 元 ({d}%)' },
-    legend: { bottom: 0, type: 'scroll' },
+    legend: { bottom: 0, type: 'scroll', textStyle: { color: txt } },
     series: [{
       type: 'pie', radius: ['38%', '65%'], center: ['50%', '45%'],
-      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
-      label: { formatter: '{b}\n{d}%' },
+      itemStyle: { borderRadius: 6, borderColor: isDark.value ? '#1b1e2b' : '#fff', borderWidth: 2 },
+      label: {
+        formatter: '{b}\n{d}%', color: txt,
+        textBorderColor: 'transparent', textBorderWidth: 0,
+        shadowBlur: 0, shadowColor: 'transparent',
+      },
       data: s.category.map(c => ({ name: c.name, value: Number(c.total) })),
     }],
   })
@@ -176,15 +191,25 @@ function renderCharts() {
   // 月度收支趋势折线
   trendChart = trendChart || echarts.init(trendRef.value!)
   trendChart.setOption({
+    textStyle: { color: txt },
     tooltip: { trigger: 'axis' },
-    legend: { bottom: 0 },
+    legend: { bottom: 0, textStyle: { color: txt } },
     grid: { left: 50, right: 20, top: 30, bottom: 60 },
-    xAxis: { type: 'category', data: s.expenseTrend.map(t => t.month) },
-    yAxis: { type: 'value' },
+    xAxis: {
+      type: 'category', data: s.expenseTrend.map(t => t.month),
+      axisLabel: { color: dim }, axisLine: { lineStyle: { color: line } },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: dim }, axisLine: { lineStyle: { color: line } },
+      splitLine: { lineStyle: { color: line } },
+    },
     series: [
-      { name: '收入', type: 'line', smooth: true, data: s.expenseTrend.map(t => Number(t.income)),
+      { name: '收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 7,
+        data: s.expenseTrend.map(t => Number(t.income)),
         lineStyle: { width: 3 }, itemStyle: { color: '#67c23a' } },
-      { name: '支出', type: 'line', smooth: true, data: s.expenseTrend.map(t => Number(t.expense)),
+      { name: '支出', type: 'line', smooth: true, symbol: 'circle', symbolSize: 7,
+        data: s.expenseTrend.map(t => Number(t.expense)),
         lineStyle: { width: 3 }, itemStyle: { color: '#f56c6c' }, areaStyle: { opacity: 0.08 } },
     ],
   })
@@ -192,10 +217,17 @@ function renderCharts() {
   // 日程时段分布柱状
   slotChart = slotChart || echarts.init(slotRef.value!)
   slotChart.setOption({
+    textStyle: { color: txt },
     tooltip: { trigger: 'axis' },
     grid: { left: 50, right: 20, top: 30, bottom: 30 },
-    xAxis: { type: 'category', data: s.scheduleDist.map(p => p.slot) },
-    yAxis: { type: 'value', minInterval: 1 },
+    xAxis: {
+      type: 'category', data: s.scheduleDist.map(p => p.slot),
+      axisLabel: { color: dim }, axisLine: { lineStyle: { color: line } },
+    },
+    yAxis: {
+      type: 'value', minInterval: 1,
+      axisLabel: { color: dim }, splitLine: { lineStyle: { color: line } },
+    },
     series: [{
       type: 'bar', barWidth: 40, data: s.scheduleDist.map(p => p.count),
       itemStyle: { borderRadius: [6, 6, 0, 0], color: '#6366f1' },
@@ -205,6 +237,7 @@ function renderCharts() {
   // 打卡完成率柱状
   rateChart = rateChart || echarts.init(rateRef.value!)
   rateChart.setOption({
+    textStyle: { color: txt },
     tooltip: {
       trigger: 'axis',
       formatter: (params: any) => {
@@ -214,12 +247,22 @@ function renderCharts() {
       },
     },
     grid: { left: 50, right: 20, top: 30, bottom: 30 },
-    xAxis: { type: 'category', data: s.checkinRate.map(r => r.month) },
-    yAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
+    xAxis: {
+      type: 'category', data: s.checkinRate.map(r => r.month),
+      axisLabel: { color: dim }, axisLine: { lineStyle: { color: line } },
+    },
+    yAxis: {
+      type: 'value', max: 100,
+      axisLabel: { color: dim, formatter: '{value}%' }, splitLine: { lineStyle: { color: line } },
+    },
     series: [{
       type: 'bar', barWidth: 40, data: s.checkinRate.map(r => r.rate),
       itemStyle: { borderRadius: [6, 6, 0, 0], color: '#67c23a' },
-      label: { show: true, position: 'top', formatter: '{c}%' },
+      label: {
+        show: true, position: 'top', formatter: '{c}%', color: txt,
+        textBorderColor: 'transparent', textBorderWidth: 0,
+        shadowBlur: 0, shadowColor: 'transparent',
+      },
     }],
   })
 }
@@ -244,10 +287,15 @@ onMounted(async () => {
   await load()
   loadAdvice()
   window.addEventListener('resize', onResize)
+  themeObserver = new MutationObserver(() => {
+    isDark.value = document.documentElement.classList.contains('dark')
+  })
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
+  themeObserver?.disconnect()
   pieChart?.dispose()
   trendChart?.dispose()
   slotChart?.dispose()
@@ -269,7 +317,7 @@ onBeforeUnmount(() => {
 
 .toolbar-tip {
   margin-left: auto;
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
@@ -336,7 +384,7 @@ onBeforeUnmount(() => {
 
 .advice-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-bottom: 4px;
   font-weight: 600;
 }

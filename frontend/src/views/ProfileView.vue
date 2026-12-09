@@ -378,7 +378,7 @@ onMounted(loadRules)
 }
 .tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-left: 8px;
 }
 .switch-row {
@@ -418,7 +418,7 @@ onMounted(loadRules)
   align-items: center;
   gap: 12px;
   padding: 10px 4px;
-  border-bottom: 1px dashed #ebeef5;
+  border-bottom: 1px dashed var(--border-soft);
 }
 .rule-time {
   display: flex;

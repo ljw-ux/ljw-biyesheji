@@ -459,7 +459,7 @@ onMounted(loadAll)
 }
 .sum-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-secondary);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -548,7 +548,7 @@ onMounted(loadAll)
   justify-content: space-between;
   gap: 4px;
   padding: 7px 10px;
-  border: 1px solid var(--el-border-color-light, #e4e7ed);
+  border: 1px solid var(--border-light);
   border-radius: 8px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -578,7 +578,7 @@ onMounted(loadAll)
 }
 .cat-item .op {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-secondary);
   padding: 2px;
   border-radius: 4px;
 }
@@ -597,7 +597,7 @@ onMounted(loadAll)
 }
 .cat-tip {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
   margin-top: 8px;
 }
 
@@ -638,7 +638,7 @@ onMounted(loadAll)
 }
 .pager-total {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-right: 12px;
 }
 </style>

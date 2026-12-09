@@ -319,7 +319,7 @@ function onNotifyClick(n: NotificationItem) {
 /* 顶栏时段问候语 */
 .greeting {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 /* 侧边栏折叠按钮与标题间距 */
@@ -347,7 +347,7 @@ function onNotifyClick(n: NotificationItem) {
   border-radius: 10px;
   cursor: pointer;
   margin-bottom: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-soft);
 }
 .notify-item.unread {
   background: var(--brand-light-9);
@@ -370,7 +370,7 @@ function onNotifyClick(n: NotificationItem) {
 }
 .notify-time {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-top: 4px;
 }
 .notify-more {
@@ -379,6 +379,6 @@ function onNotifyClick(n: NotificationItem) {
 }
 .notify-end {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
 }
 </style>

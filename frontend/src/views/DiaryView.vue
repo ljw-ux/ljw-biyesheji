@@ -601,7 +601,7 @@ onMounted(loadList)
 .diary-card-day {
   flex-shrink: 0;
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
   font-variant-numeric: tabular-nums;
 }
 .diary-card-excerpt {
@@ -624,7 +624,7 @@ onMounted(loadList)
 }
 .diary-card-time {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
 }
 .diary-card-words {
   font-size: 12px;
@@ -684,7 +684,7 @@ onMounted(loadList)
   justify-content: space-between;
 }
 .view-dark .view-date {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 .view-dark .view-close {
@@ -694,7 +694,7 @@ onMounted(loadList)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #909399;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -717,7 +717,7 @@ onMounted(loadList)
   word-break: break-word;
 }
 .view-dark .view-nopara {
-  color: #c0c4cc;
+  color: var(--text-placeholder);
 }
 .view-dark .view-grid {
   display: grid;
@@ -808,5 +808,30 @@ onMounted(loadList)
 }
 .editor-toolbar {
   border-bottom: 1px solid var(--el-border-color);
+}
+/* 深色模式：wangEditor 走 --w-e-* CSS 变量，覆盖为暗色皮肤 */
+html.dark .editor-wrap {
+  --w-e-toolbar-background-color: #232736;
+  --w-e-toolbar-color: #cbd5e1;
+  --w-e-toolbar-active-color: #e5e7eb;
+  --w-e-toolbar-active-bg-color: #2a2e3f;
+  --w-e-toolbar-border-color: #2a2e3f;
+  --w-e-textarea-bg-color: #1b1e2b;
+  --w-e-textarea-color: #e5e7eb;
+  --w-e-textarea-border-color: #2a2e3f;
+  --w-e-textarea-slight-border-color: #2a2e3f;
+  --w-e-textarea-code-bg-color: #232736;
+  --w-e-modal-bg-color: #232736;
+  --w-e-modal-button-bg-color: #2a2e3f;
+  --w-e-modal-border-color: #2a2e3f;
+}
+/* wangEditor 在 .w-e-bar 上自带变量定义且其 DOM 无 scoped 属性，须 :deep 同层级覆盖 */
+html.dark .editor-wrap :deep(.w-e-toolbar),
+html.dark .editor-wrap :deep(.w-e-bar) {
+  --w-e-toolbar-bg-color: #232736;
+  --w-e-toolbar-color: #cbd5e1;
+  --w-e-toolbar-active-color: #e5e7eb;
+  --w-e-toolbar-active-bg-color: #2a2e3f;
+  --w-e-toolbar-border-color: #2a2e3f;
 }
 </style>

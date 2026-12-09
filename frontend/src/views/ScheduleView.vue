@@ -541,7 +541,7 @@ function priorityType(p: number) {
   display: inline-block;
 }
 .dot.st-0 {
-  background: #909399;
+  background: var(--text-secondary);
 }
 .dot.st-1 {
   background: var(--brand-primary);
@@ -626,7 +626,7 @@ function priorityType(p: number) {
   filter: brightness(0.96);
 }
 .week-block.st-0 {
-  border-color: #909399;
+  border-color: var(--text-secondary);
 }
 .week-block.st-1 {
   border-color: var(--brand-primary);
@@ -741,7 +741,7 @@ function priorityType(p: number) {
 }
 .sched-title .done {
   text-decoration: line-through;
-  color: #909399;
+  color: var(--text-secondary);
 }
 .sched-time {
   font-size: 12px;
@@ -749,12 +749,12 @@ function priorityType(p: number) {
   margin-top: 4px;
 }
 .remind {
-  color: #909399;
+  color: var(--text-secondary);
   margin-left: 8px;
 }
 .sched-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-top: 4px;
 }
 .sched-ops {
@@ -797,7 +797,7 @@ function priorityType(p: number) {
 }
 .todo-main .done {
   text-decoration: line-through;
-  color: #909399;
+  color: var(--text-secondary);
 }
 .todo-meta {
   display: flex;
@@ -806,7 +806,7 @@ function priorityType(p: number) {
 }
 .due {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
 }
 /* 过期未完成待办：红色截止时间 + 行底色提示 */
 .todo-item.overdue {

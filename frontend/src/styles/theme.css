@@ -13,11 +13,13 @@
   --text-primary: #303133;
   --text-regular: #606266;
   --text-secondary: #909399;
+  --text-placeholder: #c0c4cc;
   /* 语义表面色：深浅主题共用的组件背景 */
   --surface-card: #ffffff;
   --surface-soft: #f5f7fa;
   --surface-dim: #f2f3f5;
   --border-soft: #f2f3f7;
+  --border-light: #e4e7ed;
   /* 管家开场简报卡底色（渐变描边的 padding-box 填充） */
   --briefing-bg: #f5f7ff;
 
@@ -48,14 +50,21 @@ html.dark {
   --text-primary: #e5e7eb;
   --text-regular: #cbd5e1;
   --text-secondary: #8a93a6;
+  --text-placeholder: #6b7387;
   --surface-card: #1b1e2b;
   --surface-soft: #232736;
   --surface-dim: #232736;
   --border-soft: #2a2e3f;
+  --border-light: #2a2e3f;
   --briefing-bg: #232736;
   --brand-light-9: #2a2d4d;
   --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
   --shadow-header: 0 1px 4px rgba(0, 0, 0, 0.4);
+  /* Element 控件兜底：占位符/边框按暗色呈现 */
+  --el-text-color-placeholder: #6b7387;
+  --el-border-color: #2a2e3f;
+  --el-border-color-light: #2a2e3f;
+  --el-border-color-lighter: #232736;
 
   --el-color-primary-light-3: #7b7ef5;
   --el-color-primary-light-5: #565ce0;
@@ -307,4 +316,66 @@ html.dark .page-banner {
 .el-message-box .el-message-box__btns .el-button {
   padding: 5px 14px;
   font-size: 12px;
+}
+
+/* ============ 全局组件质感规范（与卡片/弹窗圆角语言对齐） ============ */
+/* 弹窗：统一圆角与头部层级 */
+.el-dialog {
+  border-radius: var(--radius-lg);
+  --el-dialog-padding-primary: 18px 20px;
+}
+.el-dialog .el-dialog__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+html.dark .el-dialog {
+  --el-dialog-bg-color: var(--surface-card);
+  background-color: var(--surface-card);
+}
+
+/* 表格：表头弱化为次要信息，行悬停跟随表面色，去竖线更清爽 */
+.el-table {
+  --el-table-header-bg-color: var(--surface-soft);
+  --el-table-header-text-color: var(--text-secondary);
+  --el-table-row-hover-bg-color: var(--surface-dim);
+  --el-table-border-color: var(--border-light);
+}
+.el-table th.el-table__cell {
+  font-size: 12px;
+  font-weight: 600;
+}
+.el-table .el-table__cell {
+  border-right: none;
+}
+
+/* 抽屉：头部与卡片头部同规范 */
+.el-drawer__header {
+  padding: 14px 20px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+.el-drawer__body {
+  padding: 16px 20px;
+}
+
+/* Toast 轻提示：圆角与深浅主题表面色统一 */
+.el-message {
+  border-radius: 10px;
+  --el-message-bg-color: var(--surface-card);
+  --el-message-text-color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+/* 标签圆角与按钮体系对齐 */
+.el-tag {
+  border-radius: 6px;
+}
+
+/* 键盘导航焦点环（鼠标点击不触发） */
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
 }

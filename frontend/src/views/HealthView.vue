@@ -117,7 +117,7 @@
           <div class="legend">
             <span><i style="background:#1e7a4f"></i>打卡充分</span>
             <span><i style="background:#e6a23c"></i>部分记录</span>
-            <span><i style="background:#dcdfe6"></i>未打卡</span>
+            <span><i style="background:var(--surface-dim)"></i>未打卡</span>
           </div>
         </el-card>
 
@@ -424,7 +424,7 @@ onMounted(loadAll)
 }
 .tip {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
   margin-left: 10px;
 }
 /* 分区标题 */
@@ -450,7 +450,7 @@ onMounted(loadAll)
 }
 .zero-tip {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
   margin-bottom: 8px;
 }
 /* 运动明细行 */
@@ -468,7 +468,7 @@ onMounted(loadAll)
 }
 .ex-unit {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
 }
 /* 饮食三餐行 */
 /* 饮食 2×2 网格（早/午 + 晚/加餐 两两并排） */
@@ -573,7 +573,7 @@ onMounted(loadAll)
 .wk {
   text-align: center;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
 }
 .heatmap-grid {
   display: grid;
@@ -611,7 +611,7 @@ onMounted(loadAll)
   gap: 16px;
   margin-top: 10px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
 }
 .legend i {
   display: inline-block;
@@ -631,7 +631,7 @@ onMounted(loadAll)
   font-size: 13px;
   color: var(--text-regular);
   padding: 4px 2px;
-  border-bottom: 1px dashed #ebeef5;
+  border-bottom: 1px dashed var(--border-soft);
 }
 .dt-ex-row:last-child {
   border-bottom: none;
@@ -662,7 +662,7 @@ onMounted(loadAll)
   gap: 4px;
 }
 .dt-none {
-  color: #c0c4cc;
+  color: var(--text-placeholder);
 }
 .dt-note {
   margin-top: 8px;

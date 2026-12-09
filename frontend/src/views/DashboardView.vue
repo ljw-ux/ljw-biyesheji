@@ -432,7 +432,7 @@ onMounted(async () => {
   gap: 10px;
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-soft);
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
@@ -466,7 +466,7 @@ onMounted(async () => {
   padding: 10px 12px;
   border-radius: 10px;
   margin-bottom: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-soft);
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
@@ -591,7 +591,7 @@ onMounted(async () => {
   text-align: center;
   margin: 10px 0 14px;
   padding-bottom: 12px;
-  border-bottom: 1px dashed #ebeef5;
+  border-bottom: 1px dashed var(--border-soft);
 }
 
 /* 健康速览 */
@@ -633,7 +633,7 @@ onMounted(async () => {
 .health-last {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px dashed #ebeef5;
+  border-top: 1px dashed var(--border-soft);
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -646,7 +646,7 @@ onMounted(async () => {
   padding: 10px 12px;
   border-radius: 10px;
   margin-bottom: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-soft);
 }
 
 .notice-item.unread {
