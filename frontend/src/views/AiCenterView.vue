@@ -1,8 +1,11 @@
 <template>
   <div class="ai-wrap">
     <div class="ai-tabs">
-      <div class="ai-tab" :class="{ active: tab === 'study' }" @click="tab = 'study'">学习助手</div>
-      <div class="ai-tab" :class="{ active: tab === 'butler' }" @click="tab = 'butler'">生活管家</div>
+      <div class="ai-switch" :class="{ right: tab === 'butler' }">
+        <span class="ai-switch-thumb"></span>
+        <div class="ai-tab" :class="{ active: tab === 'study' }" @click="tab = 'study'">学习助手</div>
+        <div class="ai-tab" :class="{ active: tab === 'butler' }" @click="tab = 'butler'">生活管家</div>
+      </div>
     </div>
     <div v-if="tab === 'study'" class="ai-center">
     <!-- 左栏：会话 + 知识库 -->
@@ -312,24 +315,59 @@ onMounted(() => {
   flex-direction: column;
 }
 
+/* 页签栏：与其他模块 page-banner 同款渐变背景 */
 .ai-tabs {
   display: flex;
   gap: 4px;
   margin-bottom: 12px;
-  border-bottom: 1px solid var(--border-soft);
+  padding: 10px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--brand-gradient);
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.25);
 }
 
+/* 页签：左右拨动开关（白色滑块停在选中项下方） */
+.ai-switch {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.ai-switch-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transition: transform 0.25s ease;
+}
+.ai-switch.right .ai-switch-thumb {
+  transform: translateX(100%);
+}
 .ai-tab {
-  padding: 8px 18px;
+  position: relative;
+  z-index: 1;
+  width: 108px;
+  padding: 8px 0;
+  text-align: center;
   cursor: pointer;
   font-size: 14px;
-  color: var(--el-text-color-regular);
-  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  transition: color 0.2s;
+}
+
+.ai-tab:hover {
+  color: #fff;
 }
 
 .ai-tab.active {
   color: var(--brand-primary);
-  border-bottom-color: var(--brand-primary);
+  font-weight: 600;
   font-weight: 600;
 }
 
@@ -463,6 +501,15 @@ onMounted(() => {
   min-width: 0;
 }
 
+/* 卡片主体转 flex 纵向布局：chat-box 才能随视口伸缩，输入行不再被挤出卡片 */
+.chat-card :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .card-header {
   display: flex;
   align-items: center;
@@ -472,8 +519,8 @@ onMounted(() => {
 .chat-box {
   flex: 1;
   overflow-y: auto;
-  min-height: 420px;
-  max-height: 60vh;
+  min-height: 0;
+  max-height: calc(60vh - 20px);
   padding: 12px;
   background: var(--surface-soft);
   border-radius: 8px;
@@ -717,7 +764,7 @@ onMounted(() => {
   }
   /* 小屏放宽聊天区固定高度，改为最小高度随内容撑开 */
   .chat-box {
-    min-height: 360px;
+    min-height: 0;
     max-height: none;
   }
 }

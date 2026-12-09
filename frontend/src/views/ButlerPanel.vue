@@ -1,16 +1,14 @@
 <template>
   <div class="butler-wrap">
-    <div class="butler-toolbar">
-      <el-button size="small" type="warning" plain :loading="patrolling" @click="runPatrol">立即巡检</el-button>
-      <el-button size="small" @click="openDynamics">管家动态</el-button>
-      <el-button size="small" @click="openReports">健康周报</el-button>
-    </div>
-
     <el-card shadow="never" class="chat-card">
       <template #header>
         <div class="card-header">
           <span>生活管家</span>
-          <el-tag size="small" type="success">Agent 工具集 · 数据授权管控 · 主动巡检</el-tag>
+          <div class="header-actions">
+            <el-button size="small" type="warning" plain :loading="patrolling" @click="runPatrol">立即巡检</el-button>
+            <el-button size="small" @click="openDynamics">管家动态</el-button>
+            <el-button size="small" @click="openReports">健康周报</el-button>
+          </div>
         </div>
       </template>
 
@@ -297,11 +295,12 @@ onMounted(() => {
   flex-direction: column;
 }
 
-.butler-toolbar {
+.header-actions {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
-  justify-content: flex-end;
+}
+.header-actions .el-button+.el-button {
+  margin-left: 0;
 }
 
 .chat-card {

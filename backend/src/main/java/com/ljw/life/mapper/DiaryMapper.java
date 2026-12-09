@@ -27,7 +27,7 @@ public interface DiaryMapper {
     @Select("SELECT * FROM diary WHERE id = #{id} AND user_id = #{userId}")
     Diary findById(Long id, Long userId);
 
-    /** 关键词检索：标题或纯文本内容命中，按时间倒序 */
+    /** 关键词检索：标题或纯文本内容命中，按时间倒序（列表纯文字展示，不返回 content_html） */
     @Select("<script>SELECT id, user_id, title, content_text, created_at, updated_at FROM diary WHERE user_id = #{userId}" +
             "<if test='keyword != null and keyword != \"\"'> AND (title LIKE CONCAT('%', #{keyword}, '%') OR content_text LIKE CONCAT('%', #{keyword}, '%'))</if>" +
             " ORDER BY updated_at DESC LIMIT 100</script>")

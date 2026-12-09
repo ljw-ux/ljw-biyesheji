@@ -15,24 +15,43 @@
           </el-button>
         </div>
       </template>
+      <!-- 统计条：篇数/字数/本月/连续（纯前端计算） -->
+      <div class="stats-bar">
+        <div class="stat-item"><span class="stat-num">{{ stats.count }}</span><span class="stat-label">累计篇数</span></div>
+        <div class="stat-item"><span class="stat-num">{{ stats.words }}</span><span class="stat-label">累计字数</span></div>
+        <div class="stat-item"><span class="stat-num">{{ stats.monthCount }}</span><span class="stat-label">本月篇数</span></div>
+        <div class="stat-item"><span class="stat-num">{{ stats.streak }}</span><span class="stat-label">连续天数</span></div>
+      </div>
       <el-input v-model="keyword" placeholder="搜索标题或内容关键词" clearable @input="onSearch" class="search-bar">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <!-- 列表区限高滚动，整页锁定视口 -->
+      <!-- 列表区限高滚动，整页锁定视口；按月时间轴分组 -->
       <div class="diary-scroll">
         <el-empty v-if="diaries.length === 0" :description="keyword ? '未找到匹配日记' : '还没有日记，写一篇吧'" :image-size="80" />
-        <el-row :gutter="14" v-else>
-        <el-col :xs="24" :sm="12" :lg="8" v-for="d in diaries" :key="d.id">
-          <div class="diary-card" @click="openDiary(d)">
-            <div class="diary-card-title">{{ d.title }}</div>
-            <div class="diary-card-excerpt">{{ d.contentText || '（无文字内容）' }}</div>
-            <div class="diary-card-foot">
-              <span class="diary-card-time">{{ d.updatedAt?.replace('T', ' ').slice(0, 16) }}</span>
-              <span class="diary-card-more">查看 →</span>
+        <div v-else class="timeline">
+          <div v-for="g in grouped" :key="g.month" class="tl-group">
+            <div class="tl-badge">
+              {{ g.month }}
+              <span class="tl-count">{{ g.items.length }} 篇</span>
             </div>
+            <el-row :gutter="14">
+              <el-col :xs="24" :sm="12" :lg="8" v-for="d in g.items" :key="d.id">
+                <div class="diary-card" @click="openDiary(d)">
+                  <div class="diary-card-head">
+                    <span class="diary-card-title">{{ d.title }}</span>
+                    <span class="diary-card-day">{{ (d.createdAt || '').slice(5, 10) }}</span>
+                  </div>
+                  <div class="diary-card-excerpt">{{ d.contentText || '（无文字内容）' }}</div>
+                  <div class="diary-card-foot">
+                    <span class="diary-card-time">{{ d.updatedAt?.replace('T', ' ').slice(0, 16) }}</span>
+                    <span v-if="d.contentText" class="diary-card-words">{{ d.contentText.length }} 字</span>
+                    <span class="diary-card-more">查看 →</span>
+                  </div>
+                </div>
+              </el-col>
+            </el-row>
           </div>
-        </el-col>
-        </el-row>
+        </div>
       </div>
     </el-card>
 
@@ -61,7 +80,7 @@
           <p v-for="(p, i) in parsed.paragraphs" :key="i">{{ p }}</p>
           <p v-if="parsed.paragraphs.length === 0" class="view-nopara">（无文字内容）</p>
         </div>
-        <div v-if="parsed.images.length" class="view-grid">
+        <div v-if="parsed.images.length || parsed.videos.length" class="view-grid">
           <!-- 缩略图走后端 480px 缩略图接口 + 懒加载；点击放大查看原图，可左右切换 -->
           <el-image
             v-for="(src, i) in parsed.images"
@@ -75,11 +94,11 @@
             hide-on-click-modal
             class="view-thumb"
           />
-        </div>
-        <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video-card" @click="openVideo(i)">
-          <!-- 封面：metadata + #t=0.1 强制渲染首帧，不下载完整视频；点击弹出大屏播放 -->
-          <video :src="tokenSrc(src) + '#t=0.1'" preload="metadata" muted class="view-video-poster"></video>
-          <span class="view-video-play"><el-icon :size="34"><VideoPlay /></el-icon></span>
+          <!-- 视频缩略格：与图片同尺寸进入网格；点击弹出大屏播放 -->
+          <div v-for="(src, i) in parsed.videos" :key="'v' + i" class="view-video-card" @click="openVideo(i)">
+            <video :src="tokenSrc(src) + '#t=0.1'" preload="metadata" muted class="view-video-poster"></video>
+            <span class="view-video-play"><el-icon :size="22"><VideoPlay /></el-icon></span>
+          </div>
         </div>
       </div>
 
@@ -87,7 +106,7 @@
       <div v-else-if="mode === 'edit'" @keydown.ctrl.enter.prevent="saveDiary">
         <el-input v-model="form.title" placeholder="日记标题" maxlength="50" class="title-input" />
         <div class="editor-wrap">
-          <Toolbar :editor="editorRef" :default-config="toolbarConfig" style="border-bottom: 1px solid #dcdfe6" />
+          <Toolbar :editor="editorRef" :default-config="toolbarConfig" class="editor-toolbar" />
           <Editor v-model="form.contentHtml" :default-config="editorConfig" style="height: 240px; overflow-y: hidden"
             @on-created="onEditorCreated" />
         </div>
@@ -95,9 +114,21 @@
 
       <template #footer>
         <template v-if="mode === 'view'">
-          <el-button @click="dialogVisible = false">关闭</el-button>
-          <el-button type="danger" plain @click="removeDiary">删除</el-button>
-          <el-button type="primary" @click="startEdit">编辑</el-button>
+          <div class="view-footer">
+            <div class="view-footer-nav">
+              <el-button size="small" text type="primary" :disabled="navIndex >= diaries.length - 1"
+                :title="navIndex < diaries.length - 1 ? diaries[navIndex + 1]?.title : ''"
+                @click="gotoDiary(navIndex + 1)">← 上一篇</el-button>
+              <el-button size="small" text type="primary" :disabled="navIndex <= 0"
+                :title="navIndex > 0 ? diaries[navIndex - 1]?.title : ''"
+                @click="gotoDiary(navIndex - 1)">下一篇 →</el-button>
+            </div>
+            <div class="view-footer-actions">
+              <el-button @click="dialogVisible = false">关闭</el-button>
+              <el-button type="danger" plain @click="removeDiary">删除</el-button>
+              <el-button type="primary" @click="startEdit">编辑</el-button>
+            </div>
+          </div>
         </template>
         <template v-else>
           <el-button @click="cancelEdit">取消</el-button>
@@ -126,7 +157,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'DiaryView' })
 import '@wangeditor/editor/dist/css/style.css'
-import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
+import { onBeforeUnmount, onMounted, ref, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, Close } from '@element-plus/icons-vue'
 import { confirmBox } from '../utils/confirm'
@@ -216,6 +247,53 @@ const parsed = computed(() => {
 })
 
 const viewDate = computed(() => (current.value?.createdAt || current.value?.updatedAt || '').slice(0, 10))
+
+/** 日期格式化：Date → yyyy-MM-dd（本月统计/连续天数用） */
+function fmtDay(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 统计条：累计篇数/累计字数/本月篇数/连续天数（纯前端计算） */
+const stats = computed(() => {
+  const list = diaries.value
+  const words = list.reduce((sum, d) => sum + (d.contentText?.length || 0), 0)
+  const now = new Date()
+  const ym = fmtDay(now).slice(0, 7)
+  const monthCount = list.filter((d) => (d.createdAt || '').startsWith(ym)).length
+  const days = new Set(list.map((d) => (d.createdAt || '').slice(0, 10)))
+  let streak = 0
+  const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  // 今天没写则从昨天开始往前数连续
+  if (!days.has(fmtDay(cur))) cur.setDate(cur.getDate() - 1)
+  while (days.has(fmtDay(cur))) {
+    streak++
+    cur.setDate(cur.getDate() - 1)
+  }
+  return { count: list.length, words, monthCount, streak }
+})
+
+/** 按月分组（时间轴展示：yyyy年M月 + 篇数） */
+const grouped = computed(() => {
+  const map = new Map<string, Diary[]>()
+  for (const d of diaries.value) {
+    const t = d.createdAt || ''
+    const key = `${t.slice(0, 4)}年${Number(t.slice(5, 7))}月`
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(d)
+  }
+  return Array.from(map.entries()).map(([month, items]) => ({ month, items }))
+})
+
+/** 查看弹窗导航：当前篇在列表中的索引与相邻跳转 */
+const navIndex = computed(() => diaries.value.findIndex((d) => d.id === current.value?.id))
+
+function gotoDiary(idx: number) {
+  const d = diaries.value[idx]
+  if (!d) return
+  openDiary(d)
+  // 切换后弹窗内容回顶
+  nextTick(() => document.querySelector('.diary-page .diary-dialog .el-dialog__body')?.scrollTo({ top: 0 }))
+}
 
 /** 视频大屏播放：索引为 null 时不渲染（关闭即卸载 video，停止下载） */
 const videoViewer = ref<number | null>(null)
@@ -414,9 +492,82 @@ onMounted(loadList)
 .search-bar {
   margin-bottom: 14px;
 }
-/* 日记卡片网格 */
+/* 统计条：篇数/字数/本月/连续 */
+.stats-bar {
+  display: flex;
+  gap: 32px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  flex-shrink: 0;
+}
+.stat-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.stat-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+/* 时间轴：左侧轴线 + 月份徽章 */
+.timeline {
+  position: relative;
+  padding-left: 18px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--border-soft);
+}
+.tl-group {
+  position: relative;
+}
+.tl-group + .tl-group {
+  margin-top: 8px;
+}
+.tl-badge {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  padding-top: 2px;
+}
+.tl-badge::before {
+  content: '';
+  position: absolute;
+  left: -17px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--surface-card);
+}
+.tl-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+/* 日记卡片网格（纯文字卡：标题/摘要/底部信息） */
 .diary-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-soft);
   border-radius: 12px;
   padding: 14px 16px;
   margin-bottom: 14px;
@@ -432,6 +583,13 @@ onMounted(loadList)
   box-shadow: 0 8px 20px rgba(99, 102, 241, 0.14);
   border-color: var(--el-color-primary-light-7);
 }
+.diary-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
 .diary-card-title {
   font-size: 15px;
   font-weight: 700;
@@ -440,14 +598,20 @@ onMounted(loadList)
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.diary-card-day {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #c0c4cc;
+  font-variant-numeric: tabular-nums;
+}
 .diary-card-excerpt {
   flex: 1;
   font-size: 13px;
   color: var(--text-secondary);
   margin-top: 8px;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-height: 1.6;
@@ -455,14 +619,20 @@ onMounted(loadList)
 .diary-card-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   margin-top: 10px;
 }
 .diary-card-time {
   font-size: 12px;
   color: #c0c4cc;
 }
+.diary-card-words {
+  font-size: 12px;
+  color: var(--brand-primary);
+  opacity: 0.75;
+}
 .diary-card-more {
+  margin-left: auto;
   font-size: 12px;
   color: var(--brand-primary);
   opacity: 0;
@@ -470,6 +640,23 @@ onMounted(loadList)
 }
 .diary-card:hover .diary-card-more {
   opacity: 1;
+}
+/* 查看态弹窗 footer：左侧上一篇/下一篇导航 + 右侧操作按钮 */
+.view-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.view-footer-nav {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.view-footer-nav .el-button {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* 弹窗整体限高：完整暴露于视口内，内容过多时 body 滚动 */
 .diary-page :deep(.diary-dialog) {
@@ -547,16 +734,16 @@ onMounted(loadList)
 }
 .view-dark .view-video-card {
   position: relative;
-  margin: 6px 0 12px;
-  border-radius: 10px;
+  height: 86px;
+  border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
   background: #000;
 }
 .view-dark .view-video-poster {
   width: 100%;
-  max-height: 320px;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
   display: block;
 }
 .view-dark .view-video-play {
@@ -615,8 +802,11 @@ onMounted(loadList)
   font-weight: 600;
 }
 .editor-wrap {
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--el-border-color);
   border-radius: 6px;
   z-index: 100;
+}
+.editor-toolbar {
+  border-bottom: 1px solid var(--el-border-color);
 }
 </style>
